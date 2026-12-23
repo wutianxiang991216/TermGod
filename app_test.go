@@ -894,18 +894,28 @@ func TestSystemFontsAndUpdateHTTPRoutes(t *testing.T) {
 						"size":                 len(installerPayload),
 					},
 					{
+						"name":                 "TermGod-9.9.9-linux-amd64.AppImage",
+						"browser_download_url": mockGH.URL + "/dl/TermGod.AppImage",
+						"size":                 len(installerPayload),
+					},
+					{
+						"name":                 "TermGod-9.9.9-linux-amd64.deb",
+						"browser_download_url": mockGH.URL + "/dl/TermGod.deb",
+						"size":                 len(installerPayload),
+					},
+					{
 						"name":                 "SHA256SUMS.txt",
 						"browser_download_url": mockGH.URL + "/dl/SHA256SUMS.txt",
 						"size":                 128,
 					},
 				},
 			})
-		case "/dl/portable.zip", "/dl/setup.exe", "/dl/TermGod.dmg":
+		case "/dl/portable.zip", "/dl/setup.exe", "/dl/TermGod.dmg", "/dl/TermGod.AppImage", "/dl/TermGod.deb":
 			w.Header().Set("Content-Type", "application/octet-stream")
 			_, _ = w.Write(installerPayload)
 		case "/dl/SHA256SUMS.txt":
 			w.Header().Set("Content-Type", "text/plain")
-			_, _ = fmt.Fprintf(w, "%s  TermGod-9.9.9-windows-amd64-portable.zip\n%s  TermGod-9.9.9-windows-amd64-setup.exe\n%s  TermGod-9.9.9-macos-universal.dmg\n", sumHex, sumHex, sumHex)
+			_, _ = fmt.Fprintf(w, "%s  TermGod-9.9.9-windows-amd64-portable.zip\n%s  TermGod-9.9.9-windows-amd64-setup.exe\n%s  TermGod-9.9.9-macos-universal.dmg\n%s  TermGod-9.9.9-linux-amd64.AppImage\n%s  TermGod-9.9.9-linux-amd64.deb\n", sumHex, sumHex, sumHex, sumHex, sumHex)
 		default:
 			http.NotFound(w, r)
 		}

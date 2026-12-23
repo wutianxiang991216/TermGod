@@ -285,17 +285,7 @@ func (m *Manager) CheckForUpdates(ctx context.Context, force bool) (types.Update
 		})
 	}
 
-	rec := selectRecommendedAsset(info.Platform, info.InstallKind, assets)
-	if rec != nil {
-		for i := range assets {
-			if assets[i].Name == rec.Name {
-				assets[i].Recommended = true
-			}
-		}
-		recCopy := *rec
-		recCopy.Recommended = true
-		rec = &recCopy
-	}
+	rec, assets := selectReleaseAssets(info.Platform, info.InstallKind, assets)
 
 	releaseURL := rel.HTMLURL
 	if !isAllowedURL(releaseURL, allowLocalHTTP) {
@@ -745,10 +735,63 @@ func labelForAsset(name string) string {
 	}
 }
 
+func isSameOSAsset(goos, name string) bool {
+	l := strings.ToLower(name)
+	switch goos {
+	case "windows":
+		if strings.Contains(l, "macos") || strings.Contains(l, "darwin") || strings.Contains(l, "linux") {
+			return false
+		}
+		return (strings.Contains(l, "windows") && (strings.HasSuffix(l, ".exe") || strings.HasSuffix(l, ".zip"))) ||
+			strings.HasSuffix(l, ".exe")
+	case "darwin":
+		if strings.Contains(l, "windows") || strings.Contains(l, "linux") {
+			return false
+		}
+		return (strings.Contains(l, "macos") && (strings.HasSuffix(l, ".dmg") || strings.HasSuffix(l, ".zip"))) ||
+			strings.Contains(l, "darwin") ||
+			strings.HasSuffix(l, ".dmg")
+	case "linux":
+		if strings.Contains(l, "windows") || strings.Contains(l, "macos") || strings.Contains(l, "darwin") {
+			return false
+		}
+		return strings.HasSuffix(l, ".appimage") ||
+			strings.HasSuffix(l, ".deb") ||
+			strings.HasSuffix(l, ".rpm") ||
+			strings.HasSuffix(l, ".tar.gz")
+	default:
+		return false
+	}
+}
+
+func selectReleaseAssets(goos, installKind string, assets []types.ReleaseAssetInfo) (*types.ReleaseAssetInfo, []types.ReleaseAssetInfo) {
+	out := make([]types.ReleaseAssetInfo, len(assets))
+	copy(out, assets)
+	for i := range out {
+		out[i].Recommended = false
+	}
+
+	rec := selectRecommendedAsset(goos, installKind, out)
+	if rec == nil {
+		return nil, out
+	}
+	for i := range out {
+		if out[i].Name == rec.Name {
+			out[i].Recommended = true
+			recCopy := out[i]
+			return &recCopy, out
+		}
+	}
+	return nil, out
+}
+
 func selectRecommendedAsset(goos, installKind string, assets []types.ReleaseAssetInfo) *types.ReleaseAssetInfo {
 	findFirst := func(matchers ...func(lower string) bool) *types.ReleaseAssetInfo {
 		for _, match := range matchers {
 			for i := range assets {
+				if !isSameOSAsset(goos, assets[i].Name) {
+					continue
+				}
 				if match(strings.ToLower(assets[i].Name)) {
 					return &assets[i]
 				}
@@ -761,19 +804,16 @@ func selectRecommendedAsset(goos, installKind string, assets []types.ReleaseAsse
 	case "windows":
 		if installKind == "win-portable" {
 			return findFirst(
-				func(l string) bool { return strings.Contains(l, "windows") && strings.HasSuffix(l, ".zip") },
-				func(l string) bool { return strings.Contains(l, "windows") && strings.HasSuffix(l, ".exe") },
+				func(l string) bool { return strings.HasSuffix(l, ".zip") },
+				func(l string) bool { return strings.HasSuffix(l, ".exe") },
 			)
 		}
 		return findFirst(
-			func(l string) bool { return strings.Contains(l, "windows") && strings.HasSuffix(l, ".exe") },
-			func(l string) bool { return strings.Contains(l, "windows") && strings.HasSuffix(l, ".zip") },
+			func(l string) bool { return strings.HasSuffix(l, ".exe") },
+			func(l string) bool { return strings.HasSuffix(l, ".zip") },
 		)
 	case "darwin":
 		return findFirst(
-			func(l string) bool { return strings.Contains(l, "macos") && strings.HasSuffix(l, ".dmg") },
-			func(l string) bool { return strings.Contains(l, "darwin") && strings.HasSuffix(l, ".dmg") },
-			func(l string) bool { return strings.Contains(l, "macos") && strings.HasSuffix(l, ".zip") },
 			func(l string) bool { return strings.HasSuffix(l, ".dmg") },
 			func(l string) bool { return strings.HasSuffix(l, ".zip") },
 		)
@@ -783,6 +823,7 @@ func selectRecommendedAsset(goos, installKind string, assets []types.ReleaseAsse
 				func(l string) bool { return strings.HasSuffix(l, ".appimage") },
 				func(l string) bool { return strings.HasSuffix(l, ".tar.gz") },
 				func(l string) bool { return strings.HasSuffix(l, ".deb") },
+				func(l string) bool { return strings.HasSuffix(l, ".rpm") },
 			)
 		}
 		return findFirst(

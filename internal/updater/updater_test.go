@@ -38,7 +38,7 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
-func TestAssetLabelingAndOSRecommendation(t *testing.T) {
+func TestSelectReleaseAssets(t *testing.T) {
 	assets := []types.ReleaseAssetInfo{
 		{Name: "TermGod-0.2.0-windows-amd64-setup.exe"},
 		{Name: "TermGod-0.2.0-windows-amd64-portable.zip"},
@@ -60,20 +60,35 @@ func TestAssetLabelingAndOSRecommendation(t *testing.T) {
 		t.Fatal("unexpected Linux AppImage label")
 	}
 
-	if rec := selectRecommendedAsset("windows", "win-nsis", assets); rec == nil || rec.Name != "TermGod-0.2.0-windows-amd64-setup.exe" {
+	if rec, out := selectReleaseAssets("windows", "win-nsis", assets); rec == nil || rec.Name != "TermGod-0.2.0-windows-amd64-setup.exe" || !out[0].Recommended {
 		t.Fatalf("expected Windows NSIS recommendation, got %+v", rec)
 	}
-	if rec := selectRecommendedAsset("windows", "win-portable", assets); rec == nil || rec.Name != "TermGod-0.2.0-windows-amd64-portable.zip" {
+	if rec, out := selectReleaseAssets("windows", "win-portable", assets); rec == nil || rec.Name != "TermGod-0.2.0-windows-amd64-portable.zip" || !out[1].Recommended {
 		t.Fatalf("expected Windows portable recommendation, got %+v", rec)
 	}
-	if rec := selectRecommendedAsset("darwin", "mac-dmg", assets); rec == nil || rec.Name != "TermGod-0.2.0-macos-universal.dmg" {
+	if rec, out := selectReleaseAssets("darwin", "mac-dmg", assets); rec == nil || rec.Name != "TermGod-0.2.0-macos-universal.dmg" || !out[2].Recommended {
 		t.Fatalf("expected macOS dmg recommendation, got %+v", rec)
 	}
-	if rec := selectRecommendedAsset("linux", "linux-appimage", assets); rec == nil || rec.Name != "TermGod-0.2.0-linux-amd64.AppImage" {
+	if rec, out := selectReleaseAssets("linux", "linux-appimage", assets); rec == nil || rec.Name != "TermGod-0.2.0-linux-amd64.AppImage" || !out[4].Recommended {
 		t.Fatalf("expected Linux AppImage recommendation, got %+v", rec)
 	}
-	if rec := selectRecommendedAsset("linux", "linux-package", assets); rec == nil || rec.Name != "TermGod-0.2.0-linux-amd64.deb" {
+	if rec, out := selectReleaseAssets("linux", "linux-package", assets); rec == nil || rec.Name != "TermGod-0.2.0-linux-amd64.deb" || !out[5].Recommended {
 		t.Fatalf("expected Linux deb recommendation, got %+v", rec)
+	}
+
+	// Ensure macOS NEVER matches windows-amd64-portable.zip when no macOS assets are present.
+	winOnly := []types.ReleaseAssetInfo{
+		{Name: "TermGod-0.2.0-windows-amd64-setup.exe"},
+		{Name: "TermGod-0.2.0-windows-amd64-portable.zip"},
+	}
+	if rec, _ := selectReleaseAssets("darwin", "mac-dmg", winOnly); rec != nil {
+		t.Fatalf("expected macOS not to recommend Windows zip, got %+v", rec)
+	}
+	if isSameOSAsset("darwin", "TermGod-0.2.0-windows-amd64-portable.zip") {
+		t.Fatal("isSameOSAsset(darwin) must reject windows zip")
+	}
+	if !isSameOSAsset("darwin", "TermGod-0.2.0-macos-universal.zip") {
+		t.Fatal("isSameOSAsset(darwin) must allow macos zip")
 	}
 }
 
@@ -104,6 +119,9 @@ func TestCheckForUpdatesCacheAndErrors(t *testing.T) {
 			"assets": []map[string]any{
 				{"name": "TermGod-0.2.0-windows-amd64-setup.exe", "browser_download_url": "https://example.com/setup.exe", "size": 1000},
 				{"name": "TermGod-0.2.0-windows-amd64-portable.zip", "browser_download_url": "https://example.com/port.zip", "size": 900},
+				{"name": "TermGod-0.2.0-macos-universal.dmg", "browser_download_url": "https://example.com/TermGod.dmg", "size": 1100},
+				{"name": "TermGod-0.2.0-linux-amd64.AppImage", "browser_download_url": "https://example.com/TermGod.AppImage", "size": 1200},
+				{"name": "TermGod-0.2.0-linux-amd64.deb", "browser_download_url": "https://example.com/TermGod.deb", "size": 950},
 				{"name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt", "size": 128},
 				{"name": "latest.yml", "browser_download_url": "https://example.com/latest.yml", "size": 50},
 			},
@@ -123,7 +141,7 @@ func TestCheckForUpdatesCacheAndErrors(t *testing.T) {
 	if !res.HasUpdate || res.LatestVersion != "0.2.0" || res.Cached {
 		t.Fatalf("unexpected CheckForUpdates result: %+v", res)
 	}
-	if len(res.Assets) != 2 || res.ChecksumsURL != "https://example.com/SHA256SUMS.txt" {
+	if len(res.Assets) != 5 || res.ChecksumsURL != "https://example.com/SHA256SUMS.txt" {
 		t.Fatalf("unexpected assets/checksums: assets=%+v checksums=%q", res.Assets, res.ChecksumsURL)
 	}
 	if res.RecommendedAsset == nil || !res.RecommendedAsset.Recommended {

@@ -156,6 +156,9 @@ type AppSettings struct {
 	Vibrancy         bool            `json:"vibrancy"`
 	Scrollback       int             `json:"scrollback"`
 	DefaultShell     string          `json:"defaultShell"`
+	UIFontFamily     string          `json:"uiFontFamily,omitempty"`
+	UIFontSize       int             `json:"uiFontSize,omitempty"`
+	LayoutMode       string          `json:"layoutMode,omitempty"`
 	HighlightEnabled bool            `json:"highlightEnabled"`
 	HighlightRules   []HighlightRule `json:"highlightRules,omitempty"`
 	AIConfig         AIConfig        `json:"aiConfig"`
@@ -435,6 +438,9 @@ func DefaultAppSettings() AppSettings {
 		Vibrancy:         true,
 		Scrollback:       10000,
 		DefaultShell:     "",
+		UIFontFamily:     "\"Microsoft YaHei UI\", \"PingFang SC\", \"Segoe UI Variable Text\", -apple-system, BlinkMacSystemFont, sans-serif",
+		UIFontSize:       13,
+		LayoutMode:       "unified",
 		HighlightEnabled: true,
 		HighlightRules:   DefaultHighlightRules(),
 		AIConfig: AIConfig{
@@ -460,4 +466,55 @@ func NewEmptyVaultSnapshot() VaultSnapshot {
 		CommandHistory: []CommandHistoryEntry{},
 		Settings:       DefaultAppSettings(),
 	}
+}
+
+// ReleaseAssetInfo describes a downloadable installer/package asset in a GitHub Release.
+type ReleaseAssetInfo struct {
+	Name        string `json:"name"`
+	DownloadURL string `json:"downloadUrl"`
+	Size        int64  `json:"size"`
+	Label       string `json:"label"`
+	Recommended bool   `json:"recommended,omitempty"`
+}
+
+// AppVersionInfo reports the running TermGod build version, platform, arch, and install mode.
+type AppVersionInfo struct {
+	Version     string `json:"version"`
+	Platform    string `json:"platform"`
+	Arch        string `json:"arch"`
+	InstallKind string `json:"installKind"` // "win-nsis" | "win-portable" | "mac-dmg" | "linux-appimage" | "linux-package" | "dev"
+	RepoURL     string `json:"repoUrl"`
+}
+
+// UpdateCheckResult summarizes the latest GitHub Release check result and recommended asset.
+type UpdateCheckResult struct {
+	CurrentVersion   string             `json:"currentVersion"`
+	LatestVersion    string             `json:"latestVersion"`
+	TagName          string             `json:"tagName"`
+	HasUpdate        bool               `json:"hasUpdate"`
+	ReleaseName      string             `json:"releaseName"`
+	ReleaseNotes     string             `json:"releaseNotes"`
+	ReleaseURL       string             `json:"releaseUrl"`
+	PublishedAt      string             `json:"publishedAt,omitempty"`
+	Platform         string             `json:"platform"`
+	Arch             string             `json:"arch"`
+	InstallKind      string             `json:"installKind"`
+	RecommendedAsset *ReleaseAssetInfo  `json:"recommendedAsset,omitempty"`
+	ChecksumsURL     string             `json:"checksumsUrl,omitempty"`
+	Assets           []ReleaseAssetInfo `json:"assets"`
+	CheckedAt        string             `json:"checkedAt"`
+	Source           string             `json:"source"`
+	Cached           bool               `json:"cached,omitempty"`
+}
+
+// UpdateProgressStatus reports live download/verification state for in-app updates.
+type UpdateProgressStatus struct {
+	Phase          string  `json:"phase"` // "idle" | "checking" | "downloading" | "downloaded" | "error"
+	Version        string  `json:"version,omitempty"`
+	Percent        float64 `json:"percent,omitempty"`
+	Transferred    int64   `json:"transferred,omitempty"`
+	Total          int64   `json:"total,omitempty"`
+	BytesPerSecond int64   `json:"bytesPerSecond,omitempty"`
+	DownloadedPath string  `json:"downloadedPath,omitempty"`
+	Message        string  `json:"message,omitempty"`
 }

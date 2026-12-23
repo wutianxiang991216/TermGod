@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { backend } from '@/lib/backend';
+import { applyTypographySettings } from '@/lib/fonts';
 import { isMacPlatform, matchesModShortcut } from '@/lib/shortcuts';
 import { useUIStore } from '@/store/uiStore';
 import { useVaultStore } from '@/store/vaultStore';
@@ -14,6 +15,7 @@ import { StatusBar } from '@/components/chrome/StatusBar';
 import { TabBar } from '@/components/chrome/TabBar';
 import { TitleBar } from '@/components/chrome/TitleBar';
 import { ToastContainer } from '@/components/chrome/ToastContainer';
+import { UpdateModal } from '@/components/chrome/UpdateModal';
 import { GroupModal } from '@/components/views/GroupModal';
 import { HostInspector } from '@/components/views/HostInspector';
 import { HostsView } from '@/components/views/HostsView';
@@ -61,20 +63,38 @@ export default function App() {
   const settingsOpen = useUIStore((s) => s.settingsOpen);
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen);
   const setHostKeyChallenge = useUIStore((s) => s.setHostKeyChallenge);
+  const autoCheckUpdates = useUIStore((s) => s.autoCheckUpdates);
+  const loadAppVersionInfo = useUIStore((s) => s.loadAppVersionInfo);
+  const checkForUpdates = useUIStore((s) => s.checkForUpdates);
+  const setUpdateStatus = useUIStore((s) => s.setUpdateStatus);
 
   const [resizingSidebar, setResizingSidebar] = useState(false);
 
-  // Boot vault & platform + listen for SSH hostkey challenges
+  // Boot vault, platform & updater listener
   useEffect(() => {
     void initialize();
     void detectAndSetPlatform();
+    void loadAppVersionInfo();
     const unsubHostKey = backend.onHostKeyChallenge((challenge) => {
       setHostKeyChallenge(challenge);
     });
+    const unsubUpdater = backend.onUpdaterStatus((status) => {
+      setUpdateStatus(status);
+    });
     return () => {
       unsubHostKey();
+      unsubUpdater();
     };
-  }, [initialize, detectAndSetPlatform, setHostKeyChallenge]);
+  }, [initialize, detectAndSetPlatform, loadAppVersionInfo, setHostKeyChallenge, setUpdateStatus]);
+
+  // Silent startup update check after 3 seconds
+  useEffect(() => {
+    if (!initialized || !autoCheckUpdates) return;
+    const timer = window.setTimeout(() => {
+      void checkForUpdates(false, true);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [initialized, autoCheckUpdates, checkForUpdates]);
 
   // Apply SQLGod light-first / dark theme, accent color, and vibrancy attributes
   useEffect(() => {
@@ -94,6 +114,11 @@ export default function App() {
     mq.addEventListener('change', applyTheme);
     return () => mq.removeEventListener('change', applyTheme);
   }, [settings.appearance, settings.accentColor, settings.vibrancy]);
+
+  // Apply custom UI & Mono typography settings immediately
+  useEffect(() => {
+    applyTypographySettings(settings);
+  }, [settings.uiFontFamily, settings.uiFontSize, settings.fontFamily]);
 
   // Apply UI Zoom (75% - 150%) and notify ResizeObservers
   useEffect(() => {
@@ -342,9 +367,9 @@ export default function App() {
             </>
           )}
 
-          {/* Center Workspace with SQLGod Row-3 TabBar */}
+          {/* Center Workspace (classic mode renders separate Row-3 TabBar; unified mode merges tabs into TitleBar) */}
           <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-            <TabBar />
+            {settings.layoutMode === 'classic' && <TabBar />}
 
             <div className="flex-1 flex min-h-0 overflow-hidden relative">
               {/* Vault Workspace */}
@@ -387,6 +412,7 @@ export default function App() {
       {/* Global Overlays & Sheets */}
       <CommandPalette />
       <SettingsSheet />
+      <UpdateModal />
       <SnippetParamsModal />
       <GroupModal />
       <HostKeyTrustSheet />

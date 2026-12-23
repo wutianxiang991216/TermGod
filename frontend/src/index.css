@@ -42,6 +42,13 @@
     stroke-width: 1.45;
   }
 
+  :root {
+    --font-ui: 'Microsoft YaHei UI', 'PingFang SC', 'Segoe UI Variable Text', -apple-system,
+      BlinkMacSystemFont, sans-serif;
+    --font-ui-size: 13px;
+    --font-mono: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  }
+
   html,
   body,
   #root {
@@ -51,11 +58,9 @@
     padding: 0;
     background-color: var(--bg-surface);
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro SC', 'PingFang SC',
-      'Segoe UI Variable', 'Segoe UI Variable Text', 'Microsoft YaHei UI', 'Segoe UI', system-ui,
-      sans-serif;
-    font-size: 12px;
-    line-height: 1.42;
+    font-family: var(--font-ui);
+    font-size: var(--font-ui-size);
+    line-height: 1.44;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow: hidden;
@@ -65,7 +70,7 @@
   pre,
   kbd,
   .font-mono {
-    font-family: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+    font-family: var(--font-mono);
   }
 }
 

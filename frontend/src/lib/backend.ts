@@ -3,6 +3,7 @@ import type {
   AIRequest,
   AIResponse,
   AppSettings,
+  AppVersionInfo,
   BatchExecResult,
   CloudSyncConfig,
   CloudSyncStatus,
@@ -21,6 +22,7 @@ import type {
   PortForward,
   PortForwardStatus,
   PortScanResult,
+  ReleaseAssetInfo,
   SFTPEntry,
   SSHKey,
   ServerMetrics,
@@ -29,9 +31,16 @@ import type {
   Snippet,
   StreamEndpoint,
   TransferProgress,
+  UpdateCheckResult,
+  UpdateProgressStatus,
   VaultSnapshot,
   VaultState,
 } from '@/types';
+import {
+  DEFAULT_MONO_FONT_FAMILY,
+  DEFAULT_UI_FONT_FAMILY,
+  DEFAULT_UI_FONT_SIZE,
+} from './fonts';
 import { detectPlatform } from './shortcuts';
 
 // ============================================================================
@@ -42,6 +51,7 @@ export interface WailsAppBindings {
   GetStreamEndpoint(): Promise<StreamEndpoint>;
   WindowIsMaximised(): Promise<boolean>;
   ListAvailableShells(): Promise<ShellOption[]>;
+  ListSystemFonts(): Promise<string[]>;
   GetVaultState(): Promise<VaultState>;
   GetVaultSnapshot(): Promise<VaultSnapshot>;
   UnlockVault(masterPassword: string): Promise<VaultSnapshot>;
@@ -113,6 +123,18 @@ export interface WailsAppBindings {
   SaveHostNotes(hostID: string, notes: string): Promise<void>;
   PickLocalFiles(): Promise<string[]>;
   PickLocalDirectory(): Promise<string>;
+  GetAppVersionInfo(): Promise<AppVersionInfo>;
+  CheckForUpdates(force: boolean): Promise<UpdateCheckResult>;
+  GetUpdateStatus(): Promise<UpdateProgressStatus>;
+  StartUpdateDownload(
+    downloadURL: string,
+    fileName: string,
+    version: string,
+    checksumsURL: string
+  ): Promise<void>;
+  CancelUpdateDownload(): Promise<void>;
+  InstallDownloadedUpdate(): Promise<void>;
+  OpenExternalURL(rawURL: string): Promise<void>;
 }
 
 interface WailsRuntime {
@@ -122,6 +144,7 @@ interface WailsRuntime {
   WindowMinimise(): void;
   WindowToggleMaximise(): void;
   WindowIsMaximised?(): Promise<boolean>;
+  BrowserOpenURL?(url: string): void;
   Quit(): void;
 }
 
@@ -237,7 +260,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appearance: 'light',
   accentColor: 'blue',
   terminalTheme: 'apple-dark',
-  fontFamily: 'SF Mono, JetBrains Mono, Menlo, Consolas, monospace',
+  fontFamily: DEFAULT_MONO_FONT_FAMILY,
   fontSize: 13,
   lineHeight: 1.35,
   cursorStyle: 'bar',
@@ -245,6 +268,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   vibrancy: true,
   scrollback: 10000,
   defaultShell: '',
+  uiFontFamily: DEFAULT_UI_FONT_FAMILY,
+  uiFontSize: DEFAULT_UI_FONT_SIZE,
+  layoutMode: 'unified',
   highlightEnabled: true,
   highlightRules: DEFAULT_HIGHLIGHT_RULES.map((r) => ({ ...r })),
   aiConfig: { ...DEFAULT_AI_CONFIG },
@@ -705,6 +731,37 @@ export const backend = {
       { id: 'sh', name: 'POSIX sh', path: '/bin/sh', kind: 'sh' },
     ];
   },
+  async listSystemFonts(): Promise<string[]> {
+    const mode = await resolveMode();
+    if (mode === 'wails') {
+      const fn = wailsApp()?.ListSystemFonts;
+      if (fn) return fn();
+    }
+    if (mode === 'http') {
+      try {
+        return await httpJson<string[]>('/api/system/fonts');
+      } catch {
+        // fallback below
+      }
+    }
+    return [
+      'Microsoft YaHei UI',
+      'PingFang SC',
+      'Segoe UI Variable Text',
+      'HarmonyOS Sans SC',
+      'MiSans',
+      'Inter',
+      'Sarasa UI SC',
+      'Cascadia Code',
+      'JetBrains Mono',
+      'SF Mono',
+      'Maple Mono',
+      'Fira Code',
+      'Sarasa Mono SC',
+      'Consolas',
+      'Menlo',
+    ];
+  },
   windowClose(): void {
     window.runtime?.Quit();
   },
@@ -732,6 +789,9 @@ export const backend = {
   },
   onTunnelStatus(cb: (s: PortForwardStatus) => void): () => void {
     return this.eventsOn<PortForwardStatus>('tunnel:status', cb);
+  },
+  onUpdaterStatus(cb: (s: UpdateProgressStatus) => void): () => void {
+    return this.eventsOn<UpdateProgressStatus>('updater:status', cb);
   },
 
   // Vault Operations
@@ -1952,6 +2012,120 @@ export const backend = {
     const mode = await resolveMode();
     if (mode === 'wails') return wailsApp()!.PickLocalDirectory();
     return '~/Downloads';
+  },
+
+  async getAppVersionInfo(): Promise<AppVersionInfo> {
+    const mode = await resolveMode();
+    if (mode === 'wails') return wailsApp()!.GetAppVersionInfo();
+    if (mode === 'http') return httpJson<AppVersionInfo>('/api/update/version');
+    return {
+      version: '0.1.0',
+      platform: cachedPlatform,
+      arch: 'amd64',
+      installKind: 'dev',
+      repoUrl: 'https://github.com/wutianxiang991216/TermGod',
+    };
+  },
+
+  async checkForUpdates(force = false): Promise<UpdateCheckResult> {
+    const mode = await resolveMode();
+    if (mode === 'wails') return wailsApp()!.CheckForUpdates(force);
+    if (mode === 'http') {
+      return httpJson<UpdateCheckResult>('/api/update/check', {
+        method: 'POST',
+        body: JSON.stringify({ force }),
+      });
+    }
+    const assets: ReleaseAssetInfo[] = [];
+    return {
+      currentVersion: '0.1.0',
+      latestVersion: '0.1.0',
+      tagName: 'v0.1.0',
+      hasUpdate: false,
+      releaseName: 'TermGod v0.1.0',
+      releaseNotes: '',
+      releaseUrl: 'https://github.com/wutianxiang991216/TermGod/releases',
+      platform: cachedPlatform,
+      arch: 'amd64',
+      installKind: 'dev',
+      assets,
+      checkedAt: nowIso(),
+      source: 'demo',
+    };
+  },
+
+  async getUpdateStatus(): Promise<UpdateProgressStatus> {
+    const mode = await resolveMode();
+    if (mode === 'wails') return wailsApp()!.GetUpdateStatus();
+    if (mode === 'http') return httpJson<UpdateProgressStatus>('/api/update/status');
+    return { phase: 'idle' };
+  },
+
+  async startUpdateDownload(
+    downloadUrl: string,
+    fileName: string,
+    version: string,
+    checksumsUrl = ''
+  ): Promise<void> {
+    const mode = await resolveMode();
+    if (mode === 'wails') {
+      return wailsApp()!.StartUpdateDownload(downloadUrl, fileName, version, checksumsUrl);
+    }
+    if (mode === 'http') {
+      await httpJson('/api/update/download', {
+        method: 'POST',
+        body: JSON.stringify({ downloadUrl, fileName, version, checksumsUrl }),
+      });
+      return;
+    }
+    throw new Error('演示模式不支持应用内下载，请点击「浏览器下载」前往 GitHub Releases。');
+  },
+
+  async cancelUpdateDownload(): Promise<void> {
+    const mode = await resolveMode();
+    if (mode === 'wails') return wailsApp()!.CancelUpdateDownload();
+    if (mode === 'http') {
+      await httpJson('/api/update/cancel', { method: 'POST' });
+    }
+  },
+
+  async installDownloadedUpdate(): Promise<void> {
+    const mode = await resolveMode();
+    if (mode === 'wails') return wailsApp()!.InstallDownloadedUpdate();
+    if (mode === 'http') {
+      await httpJson('/api/update/install', { method: 'POST' });
+      return;
+    }
+    throw new Error('演示模式不支持启动本地安装包。');
+  },
+
+  async openExternalUrl(rawUrl: string): Promise<void> {
+    const url = rawUrl.trim();
+    if (!/^https?:\/\//i.test(url)) return;
+    const mode = await resolveMode();
+    if (mode === 'wails') {
+      const fn = wailsApp()?.OpenExternalURL;
+      if (fn) {
+        await fn(url);
+        return;
+      }
+      window.runtime?.BrowserOpenURL?.(url);
+      return;
+    }
+    if (mode === 'http') {
+      try {
+        await httpJson('/api/system/open-url', {
+          method: 'POST',
+          body: JSON.stringify({ url, rawUrl: url }),
+        });
+        return;
+      } catch {
+        // fallback to window.open below
+      }
+    }
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
   },
 };
 

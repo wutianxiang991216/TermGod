@@ -97,6 +97,9 @@ export const useVaultStore = create<VaultStoreState>((set, get) => ({
     const mergedSettings: AppSettings = {
       ...DEFAULT_SETTINGS,
       ...incomingSettings,
+      uiFontFamily: incomingSettings.uiFontFamily || DEFAULT_SETTINGS.uiFontFamily,
+      uiFontSize: incomingSettings.uiFontSize || DEFAULT_SETTINGS.uiFontSize,
+      layoutMode: incomingSettings.layoutMode || DEFAULT_SETTINGS.layoutMode,
       highlightEnabled: incomingSettings.highlightEnabled ?? true,
       highlightRules:
         incomingSettings.highlightRules && incomingSettings.highlightRules.length > 0

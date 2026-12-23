@@ -19,24 +19,19 @@ export default {
     extend: {
       fontFamily: {
         sans: [
+          'var(--font-ui)',
           '-apple-system',
           'BlinkMacSystemFont',
-          '"SF Pro Text"',
-          '"SF Pro SC"',
-          '"PingFang SC"',
-          '"Segoe UI Variable"',
-          '"Segoe UI Variable Text"',
           '"Microsoft YaHei UI"',
-          '"Segoe UI"',
-          'system-ui',
+          '"PingFang SC"',
           'sans-serif',
         ],
         mono: [
+          'var(--font-mono)',
           '"SF Mono"',
           '"JetBrains Mono"',
           '"Cascadia Code"',
           'Consolas',
-          '"Courier New"',
           'monospace',
         ],
       },

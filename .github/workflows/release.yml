@@ -81,7 +81,7 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           $version = if ("${{ github.ref_name }}" -match '^v(.+)$') { $Matches[1] } else { (Get-Content wails.json -Raw | ConvertFrom-Json).info.productVersion }
-          wails build -clean -platform windows/amd64 -nsis
+          wails build -clean -platform windows/amd64 -nsis -ldflags "-X termgod/internal/updater.CurrentVersion=$version"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force -Path release | Out-Null
           $installer = "build\bin\TermGod-amd64-installer.exe"
@@ -153,7 +153,7 @@ jobs:
           else
             VERSION="$(node -e "console.log(JSON.parse(require('fs').readFileSync('wails.json','utf8')).info.productVersion)")"
           fi
-          wails build -clean -platform darwin/universal
+          wails build -clean -platform darwin/universal -ldflags "-X termgod/internal/updater.CurrentVersion=${VERSION}"
           if [ -n "${APPLE_DEVELOPER_IDENTITY:-}" ]; then
             codesign --force --deep --options runtime --sign "${APPLE_DEVELOPER_IDENTITY}" build/bin/TermGod.app
           else
@@ -242,7 +242,7 @@ jobs:
             VERSION="$(node -e "console.log(JSON.parse(require('fs').readFileSync('wails.json','utf8')).info.productVersion)")"
           fi
           export VERSION
-          wails build -clean -platform linux/amd64 -tags webkit2_41
+          wails build -clean -platform linux/amd64 -tags webkit2_41 -ldflags "-X termgod/internal/updater.CurrentVersion=${VERSION}"
           mkdir -p release
 
           # DEB & RPM via nfpm

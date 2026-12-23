@@ -18,6 +18,7 @@ export type TerminalThemeName =
   | 'tokyo-night'
   | 'solarized-dark';
 export type CursorStyle = 'bar' | 'block' | 'underline';
+export type LayoutMode = 'unified' | 'classic';
 export type PlatformOS = 'darwin' | 'windows' | 'linux';
 export type ShellKind =
   | 'pwsh'
@@ -240,6 +241,9 @@ export interface AppSettings {
   vibrancy: boolean;
   scrollback: number;
   defaultShell: string;
+  uiFontFamily?: string;
+  uiFontSize?: number;
+  layoutMode?: LayoutMode;
   highlightEnabled?: boolean;
   highlightRules?: HighlightRule[];
   aiConfig?: AIConfig;
@@ -469,4 +473,51 @@ export interface ContextMenuState {
   x: number;
   y: number;
   items: ContextMenuItem[];
+}
+
+export interface ReleaseAssetInfo {
+  name: string;
+  downloadUrl: string;
+  size: number;
+  label: string;
+  recommended?: boolean;
+}
+
+export interface AppVersionInfo {
+  version: string;
+  platform: string;
+  arch: string;
+  installKind: string;
+  repoUrl: string;
+}
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  tagName: string;
+  hasUpdate: boolean;
+  releaseName: string;
+  releaseNotes: string;
+  releaseUrl: string;
+  publishedAt?: string;
+  platform: string;
+  arch: string;
+  installKind: string;
+  recommendedAsset?: ReleaseAssetInfo;
+  checksumsUrl?: string;
+  assets: ReleaseAssetInfo[];
+  checkedAt: string;
+  source: string;
+  cached?: boolean;
+}
+
+export interface UpdateProgressStatus {
+  phase: 'idle' | 'checking' | 'downloading' | 'downloaded' | 'error';
+  version?: string;
+  percent?: number;
+  transferred?: number;
+  total?: number;
+  bytesPerSecond?: number;
+  downloadedPath?: string;
+  message?: string;
 }

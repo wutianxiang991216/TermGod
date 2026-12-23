@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"termgod/internal/types"
@@ -51,6 +53,62 @@ func (a *App) devMux() *http.ServeMux {
 	})
 	mux.HandleFunc("GET /api/shells", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONOrErr(w, a.ListAvailableShells(), nil)
+	})
+	mux.HandleFunc("GET /api/system/fonts", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONOrErr(w, a.ListSystemFonts(), nil)
+	})
+	mux.HandleFunc("POST /api/system/open-url", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			URL    string `json:"url"`
+			RawURL string `json:"rawUrl"`
+		}
+		if !decodeJSON(w, r, &body) {
+			return
+		}
+		target := strings.TrimSpace(body.URL)
+		if target == "" {
+			target = strings.TrimSpace(body.RawURL)
+		}
+		writeEmptyOrErr(w, a.OpenExternalURL(target))
+	})
+
+	// Auto-update
+	mux.HandleFunc("GET /api/update/version", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONOrErr(w, a.GetAppVersionInfo(), nil)
+	})
+	mux.HandleFunc("POST /api/update/check", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Force bool `json:"force"`
+		}
+		if r.Body != nil {
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
+		res, err := a.CheckForUpdates(body.Force)
+		writeJSONOrErr(w, res, err)
+	})
+	mux.HandleFunc("GET /api/update/status", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONOrErr(w, a.GetUpdateStatus(), nil)
+	})
+	mux.HandleFunc("POST /api/update/download", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			DownloadURL  string `json:"downloadUrl"`
+			FileName     string `json:"fileName"`
+			Version      string `json:"version"`
+			ChecksumsURL string `json:"checksumsUrl"`
+		}
+		if !decodeJSON(w, r, &body) {
+			return
+		}
+		writeEmptyOrErr(w, a.StartUpdateDownload(body.DownloadURL, body.FileName, body.Version, body.ChecksumsURL))
+	})
+	mux.HandleFunc("POST /api/update/cancel", func(w http.ResponseWriter, r *http.Request) {
+		writeEmptyOrErr(w, a.CancelUpdateDownload())
+	})
+	mux.HandleFunc("POST /api/update/install", func(w http.ResponseWriter, r *http.Request) {
+		writeEmptyOrErr(w, a.InstallDownloadedUpdate())
 	})
 
 	// Vault

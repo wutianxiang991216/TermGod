@@ -1,11 +1,15 @@
 import { create } from 'zustand';
+import { backend } from '@/lib/backend';
 import type {
   ActiveSection,
+  AppVersionInfo,
   ContextMenuState,
   HostKeyChallenge,
   InspectorTarget,
   SidebarSection,
   ToastItem,
+  UpdateCheckResult,
+  UpdateProgressStatus,
 } from '@/types';
 
 const UI_ZOOM_KEY = 'termgod.ui.zoom.v1';
@@ -14,6 +18,8 @@ const PREVIEW_POSITION_KEY = 'termgod:previewPosition';
 const SESSION_FILES_OPEN_KEY = 'termgod:sessionFilesOpen';
 const SESSION_FILES_POS_KEY = 'termgod:sessionFilesPosition';
 const SESSION_RIGHT_DRAWER_KEY = 'termgod:sessionRightDrawer';
+const AUTO_CHECK_UPDATES_KEY = 'termgod:autoCheckUpdates';
+const SKIPPED_UPDATE_VERSION_KEY = 'termgod:skippedUpdateVersion';
 
 export type PreviewPosition = 'right' | 'bottom';
 export type SessionFilesPosition = 'bottom' | 'right';
@@ -70,6 +76,15 @@ function readStoredBool(key: string, fallback: boolean): boolean {
   }
 }
 
+function readStoredString(key: string, fallback: string): string {
+  try {
+    if (typeof localStorage === 'undefined') return fallback;
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function readStoredPreviewPosition(): PreviewPosition {
   try {
     if (typeof localStorage === 'undefined') return 'bottom';
@@ -90,7 +105,7 @@ function readStoredSessionFilesPosition(): SessionFilesPosition {
 
 function readStoredSessionRightDrawer(): SessionRightDrawer {
   try {
-    if (typeof localStorage === 'undefined') return 'monitor';
+    if (typeof localStorage === 'undefined') return 'none';
     const raw = localStorage.getItem(SESSION_RIGHT_DRAWER_KEY);
     if (
       raw === 'none' ||
@@ -102,9 +117,9 @@ function readStoredSessionRightDrawer(): SessionRightDrawer {
     ) {
       return raw;
     }
-    return 'monitor';
+    return 'none';
   } catch {
-    return 'monitor';
+    return 'none';
   }
 }
 
@@ -127,6 +142,14 @@ interface UIStoreState {
   settingsOpen: boolean;
   settingsTab: SettingsTabId;
   hostKeyChallenge: HostKeyChallenge | null;
+  appVersionInfo: AppVersionInfo | null;
+  updateModalOpen: boolean;
+  updateInfo: UpdateCheckResult | null;
+  updateChecking: boolean;
+  updateError: string | null;
+  updateStatus: UpdateProgressStatus;
+  autoCheckUpdates: boolean;
+  skippedUpdateVersion: string;
   toasts: ToastItem[];
   contextMenu: ContextMenuState | null;
 
@@ -157,13 +180,19 @@ interface UIStoreState {
   setSettingsTab: (tab: SettingsTabId) => void;
   openSettingsTab: (tab: SettingsTabId) => void;
   setHostKeyChallenge: (challenge: HostKeyChallenge | null) => void;
+  setUpdateModalOpen: (open: boolean) => void;
+  setAutoCheckUpdates: (enabled: boolean) => void;
+  skipUpdateVersion: (version: string) => void;
+  loadAppVersionInfo: () => Promise<void>;
+  checkForUpdates: (force?: boolean, silent?: boolean) => Promise<void>;
+  setUpdateStatus: (status: UpdateProgressStatus) => void;
   addToast: (toast: Omit<ToastItem, 'id'>) => string;
   removeToast: (id: string) => void;
   showContextMenu: (menu: ContextMenuState) => void;
   hideContextMenu: () => void;
 }
 
-export const useUIStore = create<UIStoreState>((set) => ({
+export const useUIStore = create<UIStoreState>((set, get) => ({
   activeSection: 'hosts',
   selectedGroupId: null,
   selectedTag: null,
@@ -182,6 +211,14 @@ export const useUIStore = create<UIStoreState>((set) => ({
   settingsOpen: false,
   settingsTab: 'general',
   hostKeyChallenge: null,
+  appVersionInfo: null,
+  updateModalOpen: false,
+  updateInfo: null,
+  updateChecking: false,
+  updateError: null,
+  updateStatus: { phase: 'idle' },
+  autoCheckUpdates: readStoredBool(AUTO_CHECK_UPDATES_KEY, true),
+  skippedUpdateVersion: readStoredString(SKIPPED_UPDATE_VERSION_KEY, ''),
   toasts: [],
   contextMenu: null,
 
@@ -268,6 +305,39 @@ export const useUIStore = create<UIStoreState>((set) => ({
   setSettingsTab: (settingsTab) => set({ settingsTab }),
   openSettingsTab: (settingsTab) => set({ settingsOpen: true, settingsTab }),
   setHostKeyChallenge: (challenge) => set({ hostKeyChallenge: challenge }),
+  setUpdateModalOpen: (open) => set({ updateModalOpen: open }),
+  setAutoCheckUpdates: (enabled) => {
+    writeStoredValue(AUTO_CHECK_UPDATES_KEY, String(enabled));
+    set({ autoCheckUpdates: enabled });
+  },
+  skipUpdateVersion: (version) => {
+    const clean = version.trim();
+    writeStoredValue(SKIPPED_UPDATE_VERSION_KEY, clean);
+    set({ skippedUpdateVersion: clean, updateModalOpen: false });
+  },
+  loadAppVersionInfo: async () => {
+    try {
+      const info = await backend.getAppVersionInfo();
+      set({ appVersionInfo: info });
+    } catch {
+      // ignore startup probe errors
+    }
+  },
+  checkForUpdates: async (force = false, silent = false) => {
+    if (get().updateChecking && !force) return;
+    set({ updateChecking: true, updateError: null });
+    try {
+      const res = await backend.checkForUpdates(force);
+      set({ updateInfo: res, updateChecking: false, updateError: null });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      set({
+        updateChecking: false,
+        updateError: silent ? get().updateError : msg,
+      });
+    }
+  },
+  setUpdateStatus: (status) => set({ updateStatus: status }),
 
   addToast: (toast) => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;

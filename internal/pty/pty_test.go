@@ -117,7 +117,17 @@ func TestOpenLocalDefaultShell(t *testing.T) {
 	}
 	// Idempotent Close.
 	_ = sess.Close()
-	_, _ = sess.Wait()
+
+	waitDone := make(chan struct{})
+	go func() {
+		_, _ = sess.Wait()
+		close(waitDone)
+	}()
+	select {
+	case <-waitDone:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("Wait timed out after immediate Close() on default shell")
+	}
 }
 
 func TestConcurrentResizeWriteCloseWait(t *testing.T) {

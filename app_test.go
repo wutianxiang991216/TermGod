@@ -3,7 +3,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -801,5 +804,188 @@ func TestVaultPathFlagAndEnvOverride(t *testing.T) {
 	}
 	if st.VaultPath != envVault {
 		t.Fatalf("expected NewApp() to honor TERMGOD_VAULT_PATH=%q, got %q", envVault, st.VaultPath)
+	}
+}
+
+func TestSystemFontsAndUpdateHTTPRoutes(t *testing.T) {
+	app, _ := newTestApp(t)
+	srv := httptest.NewServer(withCORS(app.devMux()))
+	defer srv.Close()
+
+	// 1. ListSystemFonts & GET /api/system/fonts
+	fonts := app.ListSystemFonts()
+	if fonts == nil {
+		t.Fatalf("expected non-nil font slice")
+	}
+	if runtime.GOOS == "windows" && len(fonts) == 0 {
+		t.Fatalf("expected installed Windows fonts from registry")
+	}
+	for _, f := range fonts {
+		if strings.HasPrefix(f, "@") || strings.Contains(f, "(TrueType)") || strings.Contains(f, "(OpenType)") {
+			t.Fatalf("unexpected raw font registry suffix or vertical prefix: %q", f)
+		}
+	}
+
+	resp, err := http.Get(srv.URL + "/api/system/fonts")
+	if err != nil {
+		t.Fatalf("GET /api/system/fonts failed: %v", err)
+	}
+	var httpFonts []string
+	if err := json.NewDecoder(resp.Body).Decode(&httpFonts); err != nil {
+		resp.Body.Close()
+		t.Fatalf("decode /api/system/fonts: %v", err)
+	}
+	resp.Body.Close()
+	if len(httpFonts) != len(fonts) {
+		t.Fatalf("expected /api/system/fonts len %d == %d", len(httpFonts), len(fonts))
+	}
+
+	// 2. OpenExternalURL validation & route
+	badURLPayload, _ := json.Marshal(map[string]string{"url": "javascript:alert(1)"})
+	resp, err = http.Post(srv.URL+"/api/system/open-url", "application/json", bytes.NewReader(badURLPayload))
+	if err != nil {
+		t.Fatalf("POST invalid /api/system/open-url failed: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("expected 400 for unsafe URL scheme, got %d", resp.StatusCode)
+	}
+
+	goodURLPayload, _ := json.Marshal(map[string]string{"url": "https://github.com/wutianxiang991216/TermGod/releases"})
+	resp, err = http.Post(srv.URL+"/api/system/open-url", "application/json", bytes.NewReader(goodURLPayload))
+	if err != nil {
+		t.Fatalf("POST valid /api/system/open-url failed: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204 for valid https URL, got %d", resp.StatusCode)
+	}
+
+	// 3. Auto-update endpoints against mock GitHub Releases server
+	installerPayload := []byte("mock-termgod-installer-payload-v9.9.9")
+	sum := sha256.Sum256(installerPayload)
+	sumHex := hex.EncodeToString(sum[:])
+
+	var mockGH *httptest.Server
+	mockGH = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/releases/latest":
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"tag_name":     "v9.9.9",
+				"name":         "TermGod v9.9.9",
+				"body":         "## Highlights\n- Custom Fonts & Unified Layout",
+				"html_url":     mockGH.URL + "/releases/tag/v9.9.9",
+				"published_at": "2026-12-23T12:00:00Z",
+				"assets": []map[string]any{
+					{
+						"name":                 "TermGod-9.9.9-windows-amd64-setup.exe",
+						"browser_download_url": mockGH.URL + "/dl/setup.exe",
+						"size":                 len(installerPayload),
+					},
+					{
+						"name":                 "TermGod-9.9.9-windows-amd64-portable.zip",
+						"browser_download_url": mockGH.URL + "/dl/portable.zip",
+						"size":                 len(installerPayload),
+					},
+					{
+						"name":                 "TermGod-9.9.9-macos-universal.dmg",
+						"browser_download_url": mockGH.URL + "/dl/TermGod.dmg",
+						"size":                 len(installerPayload),
+					},
+					{
+						"name":                 "SHA256SUMS.txt",
+						"browser_download_url": mockGH.URL + "/dl/SHA256SUMS.txt",
+						"size":                 128,
+					},
+				},
+			})
+		case "/dl/portable.zip", "/dl/setup.exe", "/dl/TermGod.dmg":
+			w.Header().Set("Content-Type", "application/octet-stream")
+			_, _ = w.Write(installerPayload)
+		case "/dl/SHA256SUMS.txt":
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = fmt.Fprintf(w, "%s  TermGod-9.9.9-windows-amd64-portable.zip\n%s  TermGod-9.9.9-windows-amd64-setup.exe\n%s  TermGod-9.9.9-macos-universal.dmg\n", sumHex, sumHex, sumHex)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mockGH.Close()
+	t.Setenv("TERMGOD_UPDATE_API_URL", mockGH.URL+"/releases/latest")
+
+	resp, err = http.Get(srv.URL + "/api/update/version")
+	if err != nil {
+		t.Fatalf("GET /api/update/version failed: %v", err)
+	}
+	var verInfo types.AppVersionInfo
+	if err := json.NewDecoder(resp.Body).Decode(&verInfo); err != nil {
+		resp.Body.Close()
+		t.Fatalf("decode /api/update/version: %v", err)
+	}
+	resp.Body.Close()
+	if verInfo.Version == "" || !strings.Contains(verInfo.RepoURL, "TermGod") {
+		t.Fatalf("unexpected AppVersionInfo: %+v", verInfo)
+	}
+
+	resp, err = http.Post(srv.URL+"/api/update/check", "application/json", bytes.NewReader([]byte(`{"force":true}`)))
+	if err != nil {
+		t.Fatalf("POST /api/update/check failed: %v", err)
+	}
+	var checkRes types.UpdateCheckResult
+	if err := json.NewDecoder(resp.Body).Decode(&checkRes); err != nil {
+		resp.Body.Close()
+		t.Fatalf("decode /api/update/check: %v", err)
+	}
+	resp.Body.Close()
+	if !checkRes.HasUpdate || checkRes.LatestVersion != "9.9.9" || checkRes.RecommendedAsset == nil || checkRes.ChecksumsURL == "" {
+		t.Fatalf("unexpected /api/update/check result: %+v", checkRes)
+	}
+
+	dlReq, _ := json.Marshal(map[string]string{
+		"downloadUrl":  checkRes.RecommendedAsset.DownloadURL,
+		"fileName":     checkRes.RecommendedAsset.Name,
+		"version":      checkRes.LatestVersion,
+		"checksumsUrl": checkRes.ChecksumsURL,
+	})
+	resp, err = http.Post(srv.URL+"/api/update/download", "application/json", bytes.NewReader(dlReq))
+	if err != nil {
+		t.Fatalf("POST /api/update/download failed: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204 from /api/update/download, got %d", resp.StatusCode)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	var finalSt types.UpdateProgressStatus
+	for time.Now().Before(deadline) {
+		resp, err = http.Get(srv.URL + "/api/update/status")
+		if err != nil {
+			t.Fatalf("GET /api/update/status failed: %v", err)
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&finalSt); err != nil {
+			resp.Body.Close()
+			t.Fatalf("decode /api/update/status: %v", err)
+		}
+		resp.Body.Close()
+		if finalSt.Phase == "downloaded" || finalSt.Phase == "error" {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if finalSt.Phase != "downloaded" || finalSt.DownloadedPath == "" {
+		t.Fatalf("expected downloaded phase, got %+v", finalSt)
+	}
+	t.Cleanup(func() {
+		_ = os.RemoveAll(filepath.Dir(finalSt.DownloadedPath))
+	})
+
+	resp, err = http.Post(srv.URL+"/api/update/cancel", "application/json", nil)
+	if err != nil {
+		t.Fatalf("POST /api/update/cancel failed: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("expected 204 from /api/update/cancel, got %d", resp.StatusCode)
 	}
 }

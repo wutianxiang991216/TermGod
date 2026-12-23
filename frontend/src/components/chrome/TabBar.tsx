@@ -30,7 +30,7 @@ function TabIcon({ tab, isActive }: { tab: WorkspaceTab; isActive: boolean }) {
   return <Terminal size={13} className={cls} />;
 }
 
-export function TabBar() {
+export function TabStrip({ unified = false }: { unified?: boolean }) {
   const tabs = useWorkspaceStore((s) => s.tabs);
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const platform = useWorkspaceStore((s) => s.platform);
@@ -155,24 +155,36 @@ export function TabBar() {
 
   return (
     <div
-      data-testid="workspace-tabbar"
-      style={{
-        background: 'var(--bg-tab-inactive)',
-        borderBottom: '1px solid var(--border)',
-      }}
-      className="h-[38px] flex items-center shrink-0 select-none relative"
+      data-testid={unified ? 'unified-tabstrip' : 'workspace-tabbar'}
+      style={
+        unified
+          ? undefined
+          : {
+              background: 'var(--bg-tab-inactive)',
+              borderBottom: '1px solid var(--border)',
+            }
+      }
+      className={
+        unified
+          ? 'flex-1 min-w-0 h-full flex items-center select-none relative'
+          : 'h-[38px] flex items-center shrink-0 select-none relative'
+      }
     >
       {canScrollLeft && (
         <button
           type="button"
           title="向左滚动标签页"
           onClick={() => scrollRef.current?.scrollBy({ left: -220, behavior: 'smooth' })}
-          style={{
-            background: 'var(--bg-tab-inactive)',
-            borderRight: '1px solid var(--border-light)',
-            color: 'var(--text-secondary)',
-          }}
-          className="w-7 h-full shrink-0 flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+          style={
+            unified
+              ? { color: 'var(--text-secondary)' }
+              : {
+                  background: 'var(--bg-tab-inactive)',
+                  borderRight: '1px solid var(--border-light)',
+                  color: 'var(--text-secondary)',
+                }
+          }
+          className="wails-nodrag w-6 h-7 rounded-[6px] shrink-0 flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
         >
           <ChevronLeft size={14} />
         </button>
@@ -184,14 +196,16 @@ export function TabBar() {
         role="tablist"
         onScroll={updateScrollButtons}
         onDoubleClick={(e) => {
-          if (e.target === e.currentTarget) void openLocalTab();
+          if (!unified && e.target === e.currentTarget) void openLocalTab();
         }}
         onWheel={(e) => {
           if (scrollRef.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
             scrollRef.current.scrollLeft += e.deltaY;
           }
         }}
-        className="tg-no-scrollbar flex-1 min-w-0 flex items-center overflow-x-auto overflow-y-hidden px-2 py-1 gap-1.5 h-full"
+        className={`tg-no-scrollbar flex-1 min-w-0 flex items-center overflow-x-auto overflow-y-hidden py-1 gap-1.5 h-full ${
+          unified ? 'px-1' : 'px-2'
+        }`}
       >
         {/* Pinned 工作台 Tab */}
         <div
@@ -208,7 +222,7 @@ export function TabBar() {
             boxShadow: activeTabId === 'vault' ? 'var(--shadow-tab)' : 'none',
             color: activeTabId === 'vault' ? 'var(--text-primary)' : 'var(--text-secondary)',
           }}
-          className={`h-[28px] flex items-center gap-1.5 px-2.5 rounded-[7px] cursor-pointer text-[12px] shrink-0 transition-all ${
+          className={`wails-nodrag h-[28px] flex items-center gap-1.5 px-2.5 rounded-[7px] cursor-pointer text-[12px] shrink-0 transition-all ${
             activeTabId === 'vault'
               ? 'font-medium'
               : 'hover:bg-[var(--bg-toolbar-hover)] hover:text-[var(--text-primary)]'
@@ -247,7 +261,7 @@ export function TabBar() {
                 boxShadow: isActive ? 'var(--shadow-tab)' : 'none',
                 color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
               }}
-              className={`group relative h-[28px] flex items-center gap-1.5 px-2 rounded-[7px] cursor-pointer text-[12px] max-w-[230px] shrink-0 transition-all ${
+              className={`wails-nodrag group relative h-[28px] flex items-center gap-1.5 px-2 rounded-[7px] cursor-pointer text-[12px] max-w-[230px] shrink-0 transition-all ${
                 isActive
                   ? 'font-medium'
                   : 'hover:bg-[var(--bg-toolbar-hover)] hover:text-[var(--text-primary)]'
@@ -325,7 +339,7 @@ export function TabBar() {
           data-testid="tabbar-new-local-btn"
           title={`新建本地终端 (${formatActionShortcut('new-local-terminal', platform)})`}
           onClick={() => void openLocalTab()}
-          className="w-[24px] h-[24px] rounded-[6px] flex items-center justify-center shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-toolbar-hover)] transition-colors cursor-pointer"
+          className="wails-nodrag w-[24px] h-[24px] rounded-[6px] flex items-center justify-center shrink-0 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-toolbar-hover)] transition-colors cursor-pointer"
         >
           <Plus size={13.5} />
         </button>
@@ -336,12 +350,16 @@ export function TabBar() {
           type="button"
           title="向右滚动标签页"
           onClick={() => scrollRef.current?.scrollBy({ left: 220, behavior: 'smooth' })}
-          style={{
-            background: 'var(--bg-tab-inactive)',
-            borderLeft: '1px solid var(--border-light)',
-            color: 'var(--text-secondary)',
-          }}
-          className="w-7 h-full shrink-0 flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+          style={
+            unified
+              ? { color: 'var(--text-secondary)' }
+              : {
+                  background: 'var(--bg-tab-inactive)',
+                  borderLeft: '1px solid var(--border-light)',
+                  color: 'var(--text-secondary)',
+                }
+          }
+          className="wails-nodrag w-6 h-7 rounded-[6px] shrink-0 flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
         >
           <ChevronRight size={14} />
         </button>
@@ -350,8 +368,8 @@ export function TabBar() {
       {/* Pinned All-Tabs Popover */}
       <div
         ref={allTabsRef}
-        className="relative shrink-0 h-full flex items-center px-1.5 z-20"
-        style={{ borderLeft: '1px solid var(--border-light)' }}
+        className="wails-nodrag relative shrink-0 h-full flex items-center px-1 z-20"
+        style={unified ? undefined : { borderLeft: '1px solid var(--border-light)' }}
       >
         <button
           type="button"
@@ -493,4 +511,8 @@ export function TabBar() {
       </div>
     </div>
   );
+}
+
+export function TabBar() {
+  return <TabStrip />;
 }

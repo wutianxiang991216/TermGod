@@ -9,6 +9,7 @@ import {
   Cloud,
   Code2,
   Columns2,
+  Download,
   FolderOpen,
   FolderPlus,
   FolderSync,
@@ -17,6 +18,7 @@ import {
   KeyRound,
   Layers,
   Lock,
+  Menu,
   Moon,
   MoreHorizontal,
   Network,
@@ -43,6 +45,7 @@ import { collectLeafPanes, useWorkspaceStore } from '@/store/workspaceStore';
 import { useUIStore } from '@/store/uiStore';
 import { useVaultStore } from '@/store/vaultStore';
 import type { ShellOption } from '@/types';
+import { TabStrip } from './TabBar';
 
 function ToolbarBtn({
   icon,
@@ -182,6 +185,11 @@ export function TitleBar() {
   const setCommandPaletteOpen = useUIStore((s) => s.setCommandPaletteOpen);
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen);
   const openSettingsTab = useUIStore((s) => s.openSettingsTab);
+  const updateInfo = useUIStore((s) => s.updateInfo);
+  const updateStatus = useUIStore((s) => s.updateStatus);
+  const skippedUpdateVersion = useUIStore((s) => s.skippedUpdateVersion);
+  const setUpdateModalOpen = useUIStore((s) => s.setUpdateModalOpen);
+  const checkForUpdates = useUIStore((s) => s.checkForUpdates);
   const addToast = useUIStore((s) => s.addToast);
 
   const hosts = useVaultStore((s) => s.hosts);
@@ -194,6 +202,8 @@ export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
   const [shells, setShells] = useState<ShellOption[]>([]);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [unifiedMenuOpen, setUnifiedMenuOpen] = useState(false);
+  const [unifiedMenuCat, setUnifiedMenuCat] = useState<'file' | 'session' | 'view' | 'tools' | 'help'>('file');
   const [connDropdownOpen, setConnDropdownOpen] = useState(false);
   const [shellDropdownOpen, setShellDropdownOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -201,6 +211,7 @@ export function TitleBar() {
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const unifiedMenuRef = useRef<HTMLDivElement>(null);
   const connMenuRef = useRef<HTMLDivElement>(null);
   const shellMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -271,9 +282,14 @@ export function TitleBar() {
     };
   }, [updateToolbarScroll, locked, isTerminalTab, activeTabId, activeLeafCount]);
 
+  const isUnifiedLayout = (settings.layoutMode ?? 'unified') !== 'classic';
+
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpenMenu(null);
+      if (unifiedMenuRef.current && !unifiedMenuRef.current.contains(e.target as Node)) {
+        setUnifiedMenuOpen(false);
+      }
       if (connMenuRef.current && !connMenuRef.current.contains(e.target as Node)) {
         setConnDropdownOpen(false);
       }
@@ -287,6 +303,7 @@ export function TitleBar() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenMenu(null);
+        setUnifiedMenuOpen(false);
         setConnDropdownOpen(false);
         setShellDropdownOpen(false);
         setMoreOpen(false);
@@ -491,6 +508,13 @@ export function TitleBar() {
           action: handleToggleTheme,
         },
         {
+          label: isUnifiedLayout ? '切换为经典双行工具栏' : '切换为简洁苹果统一顶栏',
+          action: () =>
+            void updateSettings({
+              layoutMode: isUnifiedLayout ? 'classic' : 'unified',
+            }),
+        },
+        {
           label: '偏好设置...',
           shortcut: formatActionShortcut('open-settings', platform),
           action: () => setSettingsOpen(true),
@@ -555,6 +579,14 @@ export function TitleBar() {
       label: '帮助',
       items: [
         {
+          label: '检查更新...',
+          action: () => {
+            setUpdateModalOpen(true);
+            void checkForUpdates(true, false);
+          },
+        },
+        { label: '', divider: true, action: () => {} },
+        {
           label: '快捷键速查...',
           action: () => setSettingsOpen(true),
         },
@@ -570,6 +602,295 @@ export function TitleBar() {
       ],
     },
   ];
+
+  const renderUpdateBadge = () => {
+    const show =
+      updateStatus.phase === 'downloaded' ||
+      updateStatus.phase === 'downloading' ||
+      updateStatus.phase === 'checking' ||
+      (updateInfo?.hasUpdate && updateInfo.latestVersion !== skippedUpdateVersion);
+    if (!show) return null;
+    return (
+      <button
+        type="button"
+        data-testid="update-available-badge"
+        onClick={() => setUpdateModalOpen(true)}
+        title={
+          updateStatus.phase === 'downloaded'
+            ? '新版本已下载完成，点击立即安装更新'
+            : updateStatus.phase === 'downloading'
+              ? '正在后台下载更新包，点击查看进度'
+              : `发现新版本 v${updateInfo?.latestVersion || ''}，点击查看更新说明`
+        }
+        className="flex items-center gap-1 px-2.5 h-6 rounded-full text-[11px] font-medium cursor-pointer transition-all hover:brightness-95 shrink-0"
+        style={
+          updateStatus.phase === 'downloaded'
+            ? {
+                background: 'color-mix(in srgb, var(--sys-green) 16%, transparent)',
+                color: 'color-mix(in srgb, var(--sys-green) 80%, var(--text-primary))',
+                border: '1px solid color-mix(in srgb, var(--sys-green) 42%, transparent)',
+              }
+            : {
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
+              }
+        }
+      >
+        <Download size={12} />
+        <span>
+          {updateStatus.phase === 'downloaded'
+            ? `重启更新 v${updateStatus.version || updateInfo?.latestVersion || ''}`
+            : updateStatus.phase === 'downloading'
+              ? `下载中 ${Math.round(updateStatus.percent || 0)}%`
+              : updateStatus.phase === 'checking'
+                ? '准备更新...'
+                : `新版本 v${updateInfo?.latestVersion || ''}`}
+        </span>
+      </button>
+    );
+  };
+
+  const renderCloudSyncPill = (compact: boolean) => (
+    <button
+      type="button"
+      data-testid="cloud-sync-pill"
+      onClick={() => openSettingsTab('sync')}
+      title={
+        settings.cloudSync?.lastError
+          ? `云同步错误：${settings.cloudSync.lastError}`
+          : settings.cloudSync?.lastSyncedAt
+            ? `最近同步：${new Date(settings.cloudSync.lastSyncedAt).toLocaleString('zh-CN')}`
+            : '配置端到端加密云同步'
+      }
+      className={`flex items-center gap-1.5 h-6 rounded-full text-[11px] font-medium hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors shrink-0 ${
+        compact ? 'px-2' : 'px-2.5'
+      }`}
+      style={{
+        background: 'var(--bg-toolbar-hover)',
+        color: 'var(--text-secondary)',
+      }}
+    >
+      <span
+        className="w-1.5 h-1.5 rounded-full shrink-0"
+        style={{
+          background: settings.cloudSync?.lastError
+            ? '#ff3b30'
+            : settings.cloudSync?.enabled && settings.cloudSync?.lastSyncedAt
+              ? '#28cd41'
+              : settings.cloudSync?.enabled
+                ? 'var(--accent)'
+                : 'var(--text-tertiary)',
+        }}
+      />
+      <Cloud size={12} />
+      {!compact && (
+        <span className="hidden lg:inline">
+          {settings.cloudSync?.lastError
+            ? '同步异常'
+            : settings.cloudSync?.enabled && settings.cloudSync?.lastSyncedAt
+              ? '已同步'
+              : '云同步'}
+        </span>
+      )}
+    </button>
+  );
+
+  if (!locked && isUnifiedLayout) {
+    const activeCatMenu = navMenus.find((m) => m.id === unifiedMenuCat) ?? navMenus[0];
+    return (
+      <header
+        data-testid="unified-titlebar"
+        style={{
+          background: 'var(--bg-menubar)',
+          borderBottom: '1px solid var(--border)',
+        }}
+        className="relative z-30 shrink-0 select-none"
+      >
+        <div
+          onDoubleClick={(e) => {
+            if (platform === 'darwin') return;
+            if ((e.target as HTMLElement).closest('.wails-nodrag')) return;
+            handleToggleMaximize();
+          }}
+          style={{
+            paddingLeft:
+              platform === 'darwin'
+                ? `${Math.ceil(78 / Math.max(0.75, uiZoom))}px`
+                : undefined,
+          }}
+          className="wails-drag h-[40px] flex items-center gap-2 px-2.5"
+        >
+          {/* Left: Crown Icon + Compact Menu + Sidebar Toggle */}
+          <div className="wails-nodrag flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 pr-1">
+              <img
+                src="./favicon.png"
+                alt="TermGod"
+                className="w-[18px] h-[18px] rounded-[4.5px] object-contain shrink-0"
+              />
+              <span className="hidden 2xl:inline font-semibold text-[12.5px] tracking-tight text-[var(--text-primary)]">
+                TermGod
+              </span>
+            </div>
+
+            <div ref={unifiedMenuRef} className="relative">
+              <button
+                type="button"
+                data-testid="unified-menu-btn"
+                title="应用菜单 (文件 / 会话 / 视图 / 工具 / 帮助)"
+                onClick={() => setUnifiedMenuOpen((v) => !v)}
+                className="h-[26px] px-2 rounded-[6px] flex items-center gap-1 text-[11.5px] font-medium hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+                style={{
+                  background: unifiedMenuOpen ? 'var(--bg-toolbar-hover)' : 'transparent',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <Menu size={13.5} />
+                <span className="hidden md:inline">菜单</span>
+              </button>
+
+              {unifiedMenuOpen && (
+                <div className="tg-menu-glass tg-sheet-in absolute left-0 top-full mt-1.5 z-50 w-[268px] rounded-[10px] overflow-hidden">
+                  <div
+                    className="p-1.5 flex items-center gap-0.5 border-b"
+                    style={{ borderColor: 'var(--border-light)' }}
+                  >
+                    {navMenus.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() =>
+                          setUnifiedMenuCat(
+                            cat.id as 'file' | 'session' | 'view' | 'tools' | 'help'
+                          )
+                        }
+                        className={`flex-1 h-[24px] rounded-[5px] text-[11px] font-medium transition-colors cursor-pointer ${
+                          unifiedMenuCat === cat.id
+                            ? 'bg-[var(--accent)] text-white'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-toolbar-hover)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="p-1 max-h-[320px] overflow-y-auto">
+                    {activeCatMenu.items.map((item, idx) =>
+                      item.divider ? (
+                        <div
+                          key={`udiv-${idx}`}
+                          className="my-1 mx-2"
+                          style={{ borderTop: '1px solid var(--border-light)' }}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          key={item.label}
+                          disabled={item.disabled}
+                          onClick={() => {
+                            if (item.disabled) return;
+                            setUnifiedMenuOpen(false);
+                            item.action();
+                          }}
+                          className="tg-menu-item"
+                        >
+                          <span>{item.label}</span>
+                          {item.shortcut && (
+                            <span className="text-[10.5px] opacity-65 font-mono">
+                              {item.shortcut}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              data-testid="toggle-sidebar-btn"
+              onClick={toggleSidebar}
+              title={`切换左侧边栏 (${formatActionShortcut('toggle-sidebar', platform)})`}
+              className="w-[26px] h-[26px] rounded-[6px] flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+              style={{
+                background: !sidebarCollapsed ? 'var(--accent-soft)' : 'transparent',
+                color: !sidebarCollapsed ? 'var(--accent)' : 'var(--text-secondary)',
+              }}
+            >
+              <PanelLeft size={14.5} />
+            </button>
+          </div>
+
+          {/* Center: Unified Floating Tab Strip */}
+          <TabStrip unified />
+
+          {/* Right: Compact Search + Update Pill + Cloud Sync + Theme + Settings + Lock + Caption */}
+          <div className="wails-nodrag flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              data-testid="menubar-quick-search-btn"
+              onClick={() => setCommandPaletteOpen(true)}
+              title={`快速搜索 (${formatActionShortcut('command-palette', platform)})`}
+              className="flex items-center gap-1.5 px-2.5 h-6 rounded-full text-[11px] font-medium hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+              style={{
+                background: 'var(--bg-toolbar-hover)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <Search size={12} />
+              <span className="hidden lg:inline">搜索</span>
+              <kbd className="hidden xl:inline text-[10px] font-mono opacity-75">
+                {formatActionShortcut('command-palette', platform)}
+              </kbd>
+            </button>
+
+            {renderUpdateBadge()}
+            {renderCloudSyncPill(true)}
+
+            <button
+              type="button"
+              data-testid="theme-toggle-btn"
+              onClick={handleToggleTheme}
+              title={isDarkTheme ? '切换为浅色外观' : '切换为深色外观'}
+              className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {isDarkTheme ? <Sun size={13} /> : <Moon size={13} />}
+            </button>
+
+            <button
+              type="button"
+              data-testid="open-preferences-btn"
+              onClick={() => setSettingsOpen(true)}
+              title={`偏好设置 (${formatActionShortcut('open-settings', platform)})`}
+              className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <Settings size={13} />
+            </button>
+
+            <button
+              type="button"
+              data-testid="lock-vault-btn"
+              onClick={() => void lock()}
+              title={`锁定保险库 (${formatActionShortcut('lock-vault', platform)})`}
+              className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              <Lock size={12.5} />
+            </button>
+
+            {platform !== 'darwin' && (
+              <WindowsCaptionButtons maximized={maximized} onToggleMaximize={handleToggleMaximize} />
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header
@@ -699,44 +1020,8 @@ export function TitleBar() {
         <div className="wails-nodrag flex items-center gap-1.5 shrink-0">
           {!locked && (
             <>
-              <button
-                type="button"
-                data-testid="cloud-sync-pill"
-                onClick={() => openSettingsTab('sync')}
-                title={
-                  settings.cloudSync?.lastError
-                    ? `云同步错误：${settings.cloudSync.lastError}`
-                    : settings.cloudSync?.lastSyncedAt
-                      ? `最近同步：${new Date(settings.cloudSync.lastSyncedAt).toLocaleString('zh-CN')}`
-                      : '配置端到端加密云同步'
-                }
-                className="flex items-center gap-1.5 px-2.5 h-6 rounded-full text-[11px] font-medium hover:bg-[var(--bg-toolbar-hover)] cursor-pointer transition-colors"
-                style={{
-                  background: 'var(--bg-toolbar-hover)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{
-                    background: settings.cloudSync?.lastError
-                      ? '#ff3b30'
-                      : settings.cloudSync?.enabled && settings.cloudSync?.lastSyncedAt
-                        ? '#28cd41'
-                        : settings.cloudSync?.enabled
-                          ? 'var(--accent)'
-                          : 'var(--text-tertiary)',
-                  }}
-                />
-                <Cloud size={11.5} />
-                <span className="hidden lg:inline">
-                  {settings.cloudSync?.lastError
-                    ? '同步异常'
-                    : settings.cloudSync?.enabled && settings.cloudSync?.lastSyncedAt
-                      ? '已同步'
-                      : '云同步'}
-                </span>
-              </button>
+              {renderUpdateBadge()}
+              {renderCloudSyncPill(false)}
 
               <button
                 type="button"

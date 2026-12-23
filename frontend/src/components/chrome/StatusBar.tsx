@@ -48,7 +48,7 @@ export function StatusBar() {
         borderTop: activeAccent ? `2px solid ${activeAccent}` : '1px solid var(--border)',
         color: 'var(--text-secondary)',
       }}
-      className="h-[26px] px-3 flex items-center justify-between gap-2 text-[11px] shrink-0 select-none"
+      className="h-[24px] px-3 flex items-center justify-between gap-2 text-[11px] shrink-0 select-none"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="flex items-center gap-1.5 shrink-0 font-medium">

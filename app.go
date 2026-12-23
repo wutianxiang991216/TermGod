@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
@@ -24,6 +26,7 @@ import (
 	"termgod/internal/telnet"
 	"termgod/internal/tunnel"
 	"termgod/internal/types"
+	"termgod/internal/updater"
 	"termgod/internal/vault"
 	"termgod/internal/ws"
 )
@@ -35,11 +38,12 @@ type App struct {
 	devMode      bool
 	shutdownOnce sync.Once
 
-	vault  *vault.Manager
-	ssh    *ssh.Manager
-	sftp   *sftp.Manager
-	tunnel *tunnel.Manager
-	ws     *ws.Server
+	vault   *vault.Manager
+	ssh     *ssh.Manager
+	sftp    *sftp.Manager
+	tunnel  *tunnel.Manager
+	updater *updater.Manager
+	ws      *ws.Server
 
 	sftpMu       sync.Mutex
 	sftpSessions map[string]string // sftpID -> hostID
@@ -95,6 +99,9 @@ func NewAppWithVaultPath(vaultPath string) (*App, error) {
 			app.emitEvent("tunnel:status", status)
 		},
 	)
+	app.updater = updater.NewManager(func(status types.UpdateProgressStatus) {
+		app.emitEvent("updater:status", status)
+	})
 
 	return app, nil
 }
@@ -182,6 +189,80 @@ func (a *App) WindowIsMaximised() bool {
 // ListAvailableShells returns detected local shells on the host operating system in priority order.
 func (a *App) ListAvailableShells() []types.ShellOption {
 	return detectAvailableShells(runtime.GOOS)
+}
+
+// ListSystemFonts returns installed font family names discovered on the host operating system.
+func (a *App) ListSystemFonts() []string {
+	fonts := detectSystemFonts()
+	if fonts == nil {
+		return []string{}
+	}
+	return fonts
+}
+
+// OpenExternalURL validates an http(s) URL and opens it in the host system's default browser.
+func (a *App) OpenExternalURL(rawURL string) error {
+	clean := strings.TrimSpace(rawURL)
+	parsed, err := url.Parse(clean)
+	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
+		return fmt.Errorf("invalid external URL %q", rawURL)
+	}
+
+	a.mu.RLock()
+	devMode := a.devMode
+	ctx := a.ctx
+	a.mu.RUnlock()
+
+	if !devMode && ctx != nil {
+		wailsruntime.BrowserOpenURL(ctx, clean)
+	}
+	return nil
+}
+
+// GetAppVersionInfo returns the running application version, platform, and installation mode.
+func (a *App) GetAppVersionInfo() types.AppVersionInfo {
+	return a.updater.AppVersionInfo()
+}
+
+// CheckForUpdates queries GitHub Releases for a newer TermGod version.
+func (a *App) CheckForUpdates(force bool) (types.UpdateCheckResult, error) {
+	return a.updater.CheckForUpdates(a.callCtx(), force)
+}
+
+// GetUpdateStatus returns the latest update download and verification progress.
+func (a *App) GetUpdateStatus() types.UpdateProgressStatus {
+	return a.updater.Status()
+}
+
+// StartUpdateDownload downloads and SHA-256 verifies a release installer asynchronously.
+func (a *App) StartUpdateDownload(downloadURL, fileName, version, checksumsURL string) error {
+	return a.updater.StartDownload(a.callCtx(), downloadURL, fileName, version, checksumsURL)
+}
+
+// CancelUpdateDownload aborts any in-flight update download.
+func (a *App) CancelUpdateDownload() error {
+	return a.updater.CancelDownload()
+}
+
+// InstallDownloadedUpdate launches the verified installer and quits TermGod when an in-place upgrade requires it.
+func (a *App) InstallDownloadedUpdate() error {
+	shouldQuit, err := a.updater.InstallDownloaded()
+	if err != nil {
+		return err
+	}
+	if shouldQuit {
+		a.mu.RLock()
+		devMode := a.devMode
+		ctx := a.ctx
+		a.mu.RUnlock()
+		if !devMode && ctx != nil {
+			go func() {
+				time.Sleep(150 * time.Millisecond)
+				wailsruntime.Quit(ctx)
+			}()
+		}
+	}
+	return nil
 }
 
 // GetVaultState returns the current lock and persistence metadata for the vault.

@@ -19,13 +19,16 @@ import (
 )
 
 type windowsSession struct {
-	cpty        *conpty.ConPty
-	mu          sync.Mutex // guards Resize and Close against concurrent PseudoConsole calls
-	writeMu     sync.Mutex // serializes concurrent writes to cmdIn
-	closed      atomic.Bool
-	closeOnce   sync.Once
-	closeNotify chan struct{}
-	closeErr    error
+	cpty         *conpty.ConPty
+	mu           sync.Mutex // guards Resize and Close against concurrent PseudoConsole calls
+	writeMu      sync.Mutex // serializes concurrent writes to cmdIn
+	handleMu     sync.Mutex // guards procHandle lifetime between watchProcess and Close
+	procHandle   windows.Handle
+	handleClosed bool
+	closed       atomic.Bool
+	closeOnce    sync.Once
+	closeNotify  chan struct{}
+	closeErr     error
 
 	waitDone chan struct{}
 	exitCode int
@@ -60,10 +63,10 @@ func OpenLocal(shell string, cols, rows int) (Session, string, error) {
 		return nil, "", fmt.Errorf("start conpty (%s): %w", shellLabel, err)
 	}
 
-	// Open an independent process handle for Wait() so Close() closing ConPty's
-	// internal process handle never races with WaitForSingleObject.
+	// Open an independent process handle for Wait() and fallback TerminateProcess
+	// so Close() closing ConPty's internal process handle never races with WaitForSingleObject.
 	procHandle, err := windows.OpenProcess(
-		windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION,
+		windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.PROCESS_TERMINATE,
 		false,
 		uint32(cp.Pid()),
 	)
@@ -74,23 +77,32 @@ func OpenLocal(shell string, cols, rows int) (Session, string, error) {
 
 	s := &windowsSession{
 		cpty:        cp,
+		procHandle:  procHandle,
 		closeNotify: make(chan struct{}),
 		waitDone:    make(chan struct{}),
 	}
-	go s.watchProcess(procHandle)
+	go s.watchProcess()
 	return s, shellLabel, nil
 }
 
-func (s *windowsSession) watchProcess(procHandle windows.Handle) {
-	defer windows.CloseHandle(procHandle)
+func (s *windowsSession) watchProcess() {
+	defer func() {
+		s.handleMu.Lock()
+		if !s.handleClosed && s.procHandle != 0 {
+			_ = windows.CloseHandle(s.procHandle)
+			s.handleClosed = true
+			s.procHandle = 0
+		}
+		s.handleMu.Unlock()
+	}()
 
-	event, waitErr := windows.WaitForSingleObject(procHandle, windows.INFINITE)
+	event, waitErr := windows.WaitForSingleObject(s.procHandle, windows.INFINITE)
 	if waitErr != nil || event == windows.WAIT_FAILED {
 		s.waitErr = fmt.Errorf("wait process: %w", waitErr)
 		s.exitCode = -1
 	} else {
 		var code uint32
-		if err := windows.GetExitCodeProcess(procHandle, &code); err != nil {
+		if err := windows.GetExitCodeProcess(s.procHandle, &code); err != nil {
 			s.waitErr = fmt.Errorf("get exit code: %w", err)
 			s.exitCode = -1
 		} else {
@@ -153,8 +165,26 @@ func (s *windowsSession) Close() error {
 		s.closed.Store(true)
 		close(s.closeNotify)
 		s.mu.Lock()
-		defer s.mu.Unlock()
 		s.closeErr = s.cpty.Close()
+		s.mu.Unlock()
+
+		// If the child shell was still cold-starting and missed CTRL_CLOSE_EVENT
+		// from ClosePseudoConsole, force-terminate it so Wait() never hangs.
+		timer := time.NewTimer(250 * time.Millisecond)
+		defer timer.Stop()
+		select {
+		case <-s.waitDone:
+		case <-timer.C:
+			s.handleMu.Lock()
+			if !s.handleClosed && s.procHandle != 0 {
+				_ = windows.TerminateProcess(s.procHandle, 1)
+			}
+			s.handleMu.Unlock()
+			select {
+			case <-s.waitDone:
+			case <-time.After(1 * time.Second):
+			}
+		}
 	})
 	return s.closeErr
 }

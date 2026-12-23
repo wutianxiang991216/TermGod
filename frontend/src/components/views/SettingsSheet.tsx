@@ -26,6 +26,15 @@ import {
   DEFAULT_CLOUD_SYNC,
   DEFAULT_HIGHLIGHT_RULES,
 } from '@/lib/backend';
+import {
+  clampUIFontSize,
+  DEFAULT_MONO_FONT_FAMILY,
+  DEFAULT_UI_FONT_FAMILY,
+  DEFAULT_UI_FONT_SIZE,
+  formatFontOptionValue,
+  MONO_FONT_PRESETS,
+  UI_FONT_PRESETS,
+} from '@/lib/fonts';
 import { formatShortcut, getAppShortcuts } from '@/lib/shortcuts';
 import { TERMINAL_THEMES } from '@/lib/terminalThemes';
 import { useUIStore, type SettingsTabId } from '@/store/uiStore';
@@ -40,6 +49,7 @@ import type {
   CloudSyncProvider,
   CursorStyle,
   HighlightRule,
+  LayoutMode,
   ShellOption,
   TerminalThemeName,
 } from '@/types';
@@ -82,25 +92,6 @@ const ACCENT_SWATCHES: Array<{ id: AccentColorName; label: string; hex: string }
   { id: 'graphite', label: '石墨灰', hex: '#6e6e73' },
 ];
 
-const FONT_PRESETS = [
-  {
-    label: 'SF Mono (默认)',
-    value: 'SF Mono, JetBrains Mono, Menlo, Consolas, monospace',
-  },
-  {
-    label: 'JetBrains Mono',
-    value: '"JetBrains Mono", "SF Mono", "Cascadia Code", monospace',
-  },
-  {
-    label: 'Cascadia Code',
-    value: '"Cascadia Code", "Cascadia Mono", "SF Mono", monospace',
-  },
-  {
-    label: 'Menlo / Consolas',
-    value: 'Menlo, Monaco, Consolas, monospace',
-  },
-];
-
 export function SettingsSheet() {
   const open = useUIStore((s) => s.settingsOpen);
   const setOpen = useUIStore((s) => s.setSettingsOpen);
@@ -108,6 +99,13 @@ export function SettingsSheet() {
   const setPreviewPosition = useUIStore((s) => s.setPreviewPosition);
   const sessionFilesPosition = useUIStore((s) => s.sessionFilesPosition);
   const setSessionFilesPosition = useUIStore((s) => s.setSessionFilesPosition);
+  const appVersionInfo = useUIStore((s) => s.appVersionInfo);
+  const autoCheckUpdates = useUIStore((s) => s.autoCheckUpdates);
+  const setAutoCheckUpdates = useUIStore((s) => s.setAutoCheckUpdates);
+  const updateInfo = useUIStore((s) => s.updateInfo);
+  const updateChecking = useUIStore((s) => s.updateChecking);
+  const setUpdateModalOpen = useUIStore((s) => s.setUpdateModalOpen);
+  const checkForUpdates = useUIStore((s) => s.checkForUpdates);
   const addToast = useUIStore((s) => s.addToast);
 
   const settings = useVaultStore((s) => s.settings);
@@ -143,6 +141,11 @@ export function SettingsSheet() {
   // Highlight Rules Draft State
   const [rulesDraft, setRulesDraft] = useState<HighlightRule[]>(DEFAULT_HIGHLIGHT_RULES);
 
+  // Installed System Fonts & Custom Inputs
+  const [systemFonts, setSystemFonts] = useState<string[]>([]);
+  const [customUIFontInput, setCustomUIFontInput] = useState('');
+  const [customMonoFontInput, setCustomMonoFontInput] = useState('');
+
   useEffect(() => {
     if (!open) return;
     setSyncDraft(settings.cloudSync ?? DEFAULT_CLOUD_SYNC);
@@ -152,11 +155,26 @@ export function SettingsSheet() {
         ? settings.highlightRules
         : DEFAULT_HIGHLIGHT_RULES
     );
-  }, [open, settings.cloudSync, settings.aiConfig, settings.highlightRules]);
+    setCustomUIFontInput(settings.uiFontFamily || DEFAULT_UI_FONT_FAMILY);
+    setCustomMonoFontInput(settings.fontFamily || DEFAULT_MONO_FONT_FAMILY);
+  }, [
+    open,
+    settings.cloudSync,
+    settings.aiConfig,
+    settings.highlightRules,
+    settings.uiFontFamily,
+    settings.fontFamily,
+  ]);
 
   useEffect(() => {
     if (!open) return;
     let active = true;
+    void backend
+      .listSystemFonts()
+      .then((list) => {
+        if (active) setSystemFonts(list ?? []);
+      })
+      .catch(() => {});
     void backend
       .listAvailableShells()
       .then((list) => {
@@ -167,7 +185,9 @@ export function SettingsSheet() {
       })
       .catch(() => {});
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape' && !useUIStore.getState().updateModalOpen) {
+        setOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -330,7 +350,7 @@ export function SettingsSheet() {
 
   const navItems: Array<{ id: SettingsTab; label: string; icon: typeof Sliders }> = [
     { id: 'general', label: '常规', icon: Sliders },
-    { id: 'appearance', label: '外观与强调色', icon: Palette },
+    { id: 'appearance', label: '外观与布局', icon: Palette },
     { id: 'terminal', label: '终端仿真', icon: Terminal },
     { id: 'highlight', label: '高亮规则', icon: Highlighter },
     { id: 'ai', label: 'AI 助手', icon: Sparkles },
@@ -384,7 +404,9 @@ export function SettingsSheet() {
             </nav>
           </div>
 
-          <div className="px-2.5 py-2 text-[11px] text-apple-tertiary">TermGod v0.1.0</div>
+          <div className="px-2.5 py-2 text-[11px] text-apple-tertiary">
+            TermGod v{appVersionInfo?.version || '0.1.0'}
+          </div>
         </aside>
 
         {/* Right Detail Panel */}
@@ -555,17 +577,132 @@ export function SettingsSheet() {
                     </button>
                   </div>
                 </div>
+
+                <div className="apple-inset-group">
+                  <div className="apple-inset-row px-4 py-3 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="text-[12.5px] font-medium text-apple-text flex items-center gap-2">
+                        <span>软件更新</span>
+                        <span className="apple-badge apple-badge-neutral font-mono">
+                          v{appVersionInfo?.version || '0.1.0'}
+                        </span>
+                        {updateInfo?.hasUpdate && (
+                          <span className="apple-badge apple-badge-blue font-mono">
+                            发现 v{updateInfo.latestVersion}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-apple-secondary mt-0.5">
+                        自动检查 GitHub Releases 新版本与校验安装包
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <label className="inline-flex items-center gap-1.5 text-[11.5px] text-apple-secondary cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={autoCheckUpdates}
+                          onChange={(e) => setAutoCheckUpdates(e.target.checked)}
+                          className="accent-[var(--accent)] cursor-pointer"
+                        />
+                        <span>自动检查</span>
+                      </label>
+                      <button
+                        type="button"
+                        data-testid="settings-check-updates-btn"
+                        disabled={updateChecking}
+                        onClick={() => {
+                          setUpdateModalOpen(true);
+                          void checkForUpdates(true, false);
+                        }}
+                        className="tg-btn-primary"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${updateChecking ? 'animate-spin' : ''}`} />
+                        <span>{updateChecking ? '检查中...' : '检查更新'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
             {tab === 'appearance' && (
               <div className="space-y-5">
+                {/* 布局风格双卡片 */}
+                <div className="space-y-2">
+                  <div className="text-[12px] font-medium text-apple-secondary">顶栏与导航布局</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {(
+                      [
+                        {
+                          id: 'unified',
+                          title: '简洁苹果风 · 统一顶栏',
+                          badge: '默认推荐',
+                          desc: '40px 单行融合菜单、标签页与控制按钮，释放 +84px 内容高度',
+                        },
+                        {
+                          id: 'classic',
+                          title: '经典工作台 · 双行图标栏',
+                          badge: '',
+                          desc: '传统菜单栏 + 大图标工具栏 + 独立标签栏，高频动作一眼直达',
+                        },
+                      ] as Array<{ id: LayoutMode; title: string; badge: string; desc: string }>
+                    ).map((opt) => {
+                      const active = (settings.layoutMode ?? 'unified') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          data-testid={`settings-layout-${opt.id}`}
+                          onClick={() => void updateSettings({ layoutMode: opt.id })}
+                          className={`p-3 rounded-[9px] border text-left transition-all ${
+                            active
+                              ? 'border-[var(--accent)] ring-2 ring-[var(--accent-ring)] bg-[var(--bg-surface)]'
+                              : 'border-[var(--border)] bg-[var(--bg-panel)] hover:border-apple-separatorStrong'
+                          }`}
+                        >
+                          <div className="h-11 rounded-[6px] mb-2 border border-black/10 overflow-hidden bg-[var(--bg-chrome)] p-1.5 flex flex-col justify-between">
+                            {opt.id === 'unified' ? (
+                              <>
+                                <div className="h-2.5 rounded-[3px] bg-[var(--bg-tab-active)] border border-[var(--border-light)] flex items-center gap-1 px-1">
+                                  <span className="w-2 h-1 rounded-full bg-[var(--accent)]" />
+                                  <span className="w-6 h-1 rounded-full bg-[var(--text-tertiary)] opacity-40" />
+                                  <span className="w-6 h-1 rounded-full bg-[var(--text-tertiary)] opacity-25" />
+                                </div>
+                                <div className="flex-1 mt-1 rounded-[3px] bg-[var(--bg-surface)] border border-[var(--border-light)]" />
+                              </>
+                            ) : (
+                              <>
+                                <div className="h-1.5 rounded-[2px] bg-[var(--bg-menubar)] border border-[var(--border-light)]" />
+                                <div className="h-2.5 rounded-[2px] bg-[var(--bg-toolbar)] border border-[var(--border-light)]" />
+                                <div className="h-2 rounded-[2px] bg-[var(--bg-tab-inactive)] border border-[var(--border-light)]" />
+                              </>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[12px] font-medium text-apple-text">
+                              {opt.title}
+                            </span>
+                            {opt.badge && (
+                              <span className="apple-badge apple-badge-blue text-[10px]">
+                                {opt.badge}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-apple-secondary mt-0.5 leading-snug">
+                            {opt.desc}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <div className="text-[12px] font-medium text-apple-secondary">界面主题外观</div>
                   <div className="grid grid-cols-3 gap-3">
                     {(
                       [
-                        { id: 'light', label: '浅色 (SQLGod 默认)' },
+                        { id: 'light', label: '浅色 (默认)' },
                         { id: 'dark', label: '深色' },
                         { id: 'system', label: '跟随系统' },
                       ] as Array<{ id: AppearanceMode; label: string }>
@@ -583,7 +720,7 @@ export function SettingsSheet() {
                           }`}
                         >
                           <div
-                            className={`h-11 rounded-[6px] mb-2 border border-black/10 overflow-hidden flex ${
+                            className={`h-10 rounded-[6px] mb-2 border border-black/10 overflow-hidden flex ${
                               mode.id === 'dark'
                                 ? 'bg-[#1e1e20]'
                                 : mode.id === 'light'
@@ -626,6 +763,153 @@ export function SettingsSheet() {
                         </button>
                       );
                     })}
+                  </div>
+                </div>
+
+                {/* 自定义界面字体与字号 */}
+                <div className="space-y-2">
+                  <div className="text-[12px] font-medium text-apple-secondary">
+                    界面字体与字号（即时全局生效）
+                  </div>
+                  <div className="apple-inset-group">
+                    <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
+                      <span className="text-[12.5px] text-apple-text">预设界面字体</span>
+                      <select
+                        data-testid="settings-ui-font-preset"
+                        value={
+                          UI_FONT_PRESETS.some((p) => p.value === settings.uiFontFamily)
+                            ? settings.uiFontFamily
+                            : '__custom__'
+                        }
+                        onChange={(e) => {
+                          if (e.target.value !== '__custom__') {
+                            setCustomUIFontInput(e.target.value);
+                            void updateSettings({ uiFontFamily: e.target.value });
+                          }
+                        }}
+                        className="tg-select !w-[240px]"
+                      >
+                        {UI_FONT_PRESETS.map((p) => (
+                          <option key={p.id} value={p.value}>
+                            {p.label}
+                          </option>
+                        ))}
+                        {!UI_FONT_PRESETS.some((p) => p.value === settings.uiFontFamily) && (
+                          <option value="__custom__">
+                            自定义：{settings.uiFontFamily?.split(',')[0] || '已配置'}
+                          </option>
+                        )}
+                      </select>
+                    </div>
+
+                    <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
+                      <span className="text-[12.5px] text-apple-text">
+                        选择本机已安装字体 ({systemFonts.length})
+                      </span>
+                      <select
+                        data-testid="settings-ui-system-font"
+                        value=""
+                        onChange={(e) => {
+                          if (!e.target.value) return;
+                          const nextVal = formatFontOptionValue(e.target.value, 'ui');
+                          setCustomUIFontInput(nextVal);
+                          void updateSettings({ uiFontFamily: nextVal });
+                        }}
+                        className="tg-select !w-[240px]"
+                      >
+                        <option value="">从本机已安装字体挑选...</option>
+                        {systemFonts.map((fontName) => (
+                          <option key={fontName} value={fontName}>
+                            {fontName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-[12.5px] text-apple-text shrink-0">自定义字体名</span>
+                      <div className="flex items-center gap-1.5 flex-1 max-w-[300px]">
+                        <input
+                          type="text"
+                          data-testid="settings-ui-custom-font"
+                          value={customUIFontInput}
+                          onChange={(e) => setCustomUIFontInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              const nextVal = formatFontOptionValue(customUIFontInput, 'ui');
+                              setCustomUIFontInput(nextVal);
+                              void updateSettings({ uiFontFamily: nextVal });
+                            }
+                          }}
+                          placeholder="输入字体名，如 PingFang SC 或 HarmonyOS Sans SC"
+                          className="tg-input flex-1 !h-[26px] text-[12px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextVal = formatFontOptionValue(customUIFontInput, 'ui');
+                            setCustomUIFontInput(nextVal);
+                            void updateSettings({ uiFontFamily: nextVal });
+                          }}
+                          className="tg-btn !h-[26px]"
+                        >
+                          应用
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
+                      <span className="text-[12.5px] text-apple-text">界面基准字号</span>
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          type="range"
+                          data-testid="settings-ui-font-size"
+                          min={11}
+                          max={16}
+                          step={1}
+                          value={clampUIFontSize(settings.uiFontSize)}
+                          onChange={(e) =>
+                            void updateSettings({ uiFontSize: Number(e.target.value) })
+                          }
+                          className="accent-[var(--accent)]"
+                        />
+                        <span className="w-10 text-right font-mono text-[12px] tabular-nums">
+                          {clampUIFontSize(settings.uiFontSize)}px
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void updateSettings({
+                              uiFontFamily: DEFAULT_UI_FONT_FAMILY,
+                              uiFontSize: DEFAULT_UI_FONT_SIZE,
+                            })
+                          }
+                          className="tg-btn !h-[22px] !px-2 text-[11px]"
+                        >
+                          重置
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="apple-inset-row px-4 py-3">
+                      <div className="text-[11px] text-apple-tertiary mb-1">
+                        实时界面字体效果预览
+                      </div>
+                      <div
+                        className="p-2.5 rounded-[7px] border border-[var(--border-light)] bg-[var(--bg-panel)] text-apple-text"
+                        style={{
+                          fontFamily: settings.uiFontFamily || DEFAULT_UI_FONT_FAMILY,
+                          fontSize: `${clampUIFontSize(settings.uiFontSize)}px`,
+                        }}
+                      >
+                        <div className="font-semibold">
+                          TermGod 轻量级 SSH / SFTP 桌面工作台 · Production Cluster #01
+                        </div>
+                        <div className="opacity-80 mt-0.5">
+                          已加密同步 12 台主机 · 实时延迟 11.4 ms · 0123456789 AaBbCcZz
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -697,18 +981,89 @@ export function SettingsSheet() {
 
                 <div className="apple-inset-group">
                   <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
-                    <span className="text-[12.5px] text-apple-text">等宽字体</span>
+                    <span className="text-[12.5px] text-apple-text">预设终端字体</span>
                     <select
-                      value={settings.fontFamily}
-                      onChange={(e) => void updateSettings({ fontFamily: e.target.value })}
-                      className="tg-select !w-[220px]"
+                      data-testid="settings-mono-font-preset"
+                      value={
+                        MONO_FONT_PRESETS.some((f) => f.value === settings.fontFamily)
+                          ? settings.fontFamily
+                          : '__custom__'
+                      }
+                      onChange={(e) => {
+                        if (e.target.value !== '__custom__') {
+                          setCustomMonoFontInput(e.target.value);
+                          void updateSettings({ fontFamily: e.target.value });
+                        }
+                      }}
+                      className="tg-select !w-[240px]"
                     >
-                      {FONT_PRESETS.map((f) => (
-                        <option key={f.label} value={f.value}>
+                      {MONO_FONT_PRESETS.map((f) => (
+                        <option key={f.id} value={f.value}>
                           {f.label}
                         </option>
                       ))}
+                      {!MONO_FONT_PRESETS.some((f) => f.value === settings.fontFamily) && (
+                        <option value="__custom__">
+                          自定义：{settings.fontFamily.split(',')[0]}
+                        </option>
+                      )}
                     </select>
+                  </div>
+
+                  <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
+                    <span className="text-[12.5px] text-apple-text">
+                      本机已安装字体 ({systemFonts.length})
+                    </span>
+                    <select
+                      data-testid="settings-mono-system-font"
+                      value=""
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        const nextVal = formatFontOptionValue(e.target.value, 'mono');
+                        setCustomMonoFontInput(nextVal);
+                        void updateSettings({ fontFamily: nextVal });
+                      }}
+                      className="tg-select !w-[240px]"
+                    >
+                      <option value="">从本机已安装字体挑选...</option>
+                      {systemFonts.map((fontName) => (
+                        <option key={fontName} value={fontName}>
+                          {fontName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-3">
+                    <span className="text-[12.5px] text-apple-text shrink-0">自定义终端字体</span>
+                    <div className="flex items-center gap-1.5 flex-1 max-w-[300px]">
+                      <input
+                        type="text"
+                        data-testid="settings-mono-custom-font"
+                        value={customMonoFontInput}
+                        onChange={(e) => setCustomMonoFontInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            const nextVal = formatFontOptionValue(customMonoFontInput, 'mono');
+                            setCustomMonoFontInput(nextVal);
+                            void updateSettings({ fontFamily: nextVal });
+                          }
+                        }}
+                        placeholder="输入等宽字体名，如 JetBrainsMono Nerd Font"
+                        className="tg-input flex-1 !h-[26px] font-mono text-[11.5px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextVal = formatFontOptionValue(customMonoFontInput, 'mono');
+                          setCustomMonoFontInput(nextVal);
+                          void updateSettings({ fontFamily: nextVal });
+                        }}
+                        className="tg-btn !h-[26px]"
+                      >
+                        应用
+                      </button>
+                    </div>
                   </div>
 
                   <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">

@@ -191,7 +191,7 @@ export function Sidebar() {
           paddingLeft: indented ? '24px' : '10px',
           background: isSelected ? 'var(--bg-selected)' : undefined,
         }}
-        className={`group pr-2 h-[28px] flex items-center justify-between gap-2 rounded-[6px] mx-1 cursor-pointer transition-colors ${
+        className={`group pr-2 h-[30px] flex items-center justify-between gap-2 rounded-[7px] mx-1 cursor-pointer transition-colors ${
           isSelected ? 'text-[var(--text-primary)] font-medium' : 'hover:bg-[var(--bg-grid-hover)]'
         }`}
       >
@@ -376,7 +376,7 @@ export function Sidebar() {
                     style={{
                       background: isGrpSelected ? 'var(--bg-selected)' : undefined,
                     }}
-                    className="mx-1 px-1.5 h-[27px] rounded-[6px] flex items-center justify-between gap-1.5 cursor-pointer hover:bg-[var(--bg-toolbar-hover)] transition-colors"
+                    className="mx-1 px-1.5 h-[30px] rounded-[7px] flex items-center justify-between gap-1.5 cursor-pointer hover:bg-[var(--bg-toolbar-hover)] transition-colors"
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
                       {isCollapsed ? (
@@ -455,7 +455,7 @@ export function Sidebar() {
                 background: isSelected ? 'var(--accent)' : undefined,
                 color: isSelected ? '#ffffff' : 'var(--text-primary)',
               }}
-              className={`w-full h-[27px] px-2 rounded-[6px] flex items-center justify-between text-[12px] transition-colors cursor-pointer ${
+              className={`w-full h-[30px] px-2 rounded-[7px] flex items-center justify-between text-[12px] transition-colors cursor-pointer ${
                 isSelected ? 'font-medium shadow-apple-sm' : 'hover:bg-[var(--bg-toolbar-hover)]'
               }`}
             >

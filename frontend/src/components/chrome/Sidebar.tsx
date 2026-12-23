@@ -2,19 +2,11 @@ import { useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
-  Code2,
   Folder,
   FolderOpen,
   FolderPlus,
-  FolderSync,
-  KeyRound,
-  Network,
   Plus,
-  PlaySquare,
-  Radar,
   Search,
-  Server,
-  ShieldCheck,
   Star,
   Terminal,
   X,
@@ -22,15 +14,7 @@ import {
 import { useUIStore } from '@/store/uiStore';
 import { useVaultStore } from '@/store/vaultStore';
 import { useWorkspaceStore } from '@/store/workspaceStore';
-import type { Host, SidebarSection } from '@/types';
-
-interface NavRow {
-  id: SidebarSection;
-  label: string;
-  icon: typeof Server;
-  count?: number;
-  badgeColor?: 'green' | 'neutral';
-}
+import type { Host } from '@/types';
 
 export function Sidebar() {
   const activeSection = useUIStore((s) => s.activeSection);
@@ -46,10 +30,6 @@ export function Sidebar() {
 
   const hosts = useVaultStore((s) => s.hosts);
   const groups = useVaultStore((s) => s.groups);
-  const keys = useVaultStore((s) => s.keys);
-  const snippets = useVaultStore((s) => s.snippets);
-  const portForwards = useVaultStore((s) => s.portForwards);
-  const knownHosts = useVaultStore((s) => s.knownHosts);
   const saveHost = useVaultStore((s) => s.saveHost);
   const toggleHostFavorite = useVaultStore((s) => s.toggleHostFavorite);
   const deleteHost = useVaultStore((s) => s.deleteHost);
@@ -61,25 +41,6 @@ export function Sidebar() {
   const [filterText, setFilterText] = useState('');
   const [treeFilter, setTreeFilter] = useState<'all' | 'favorites' | 'recent'>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-
-  const activeTunnelCount = portForwards.filter((p) => p.active).length;
-
-  const moduleItems: NavRow[] = [
-    { id: 'hosts', label: '主机管理', icon: Server, count: hosts.length },
-    { id: 'sftp', label: 'SFTP 与文件预览', icon: FolderSync },
-    { id: 'batch', label: '批量执行', icon: PlaySquare },
-    { id: 'keychain', label: '密钥管理', icon: KeyRound, count: keys.length },
-    {
-      id: 'tunnels',
-      label: '端口转发',
-      icon: Network,
-      count: activeTunnelCount > 0 ? activeTunnelCount : portForwards.length,
-      badgeColor: activeTunnelCount > 0 ? 'green' : 'neutral',
-    },
-    { id: 'snippets', label: '命令片段', icon: Code2, count: snippets.length },
-    { id: 'nettools', label: '网络工具', icon: Radar },
-    { id: 'known-hosts', label: '已知主机', icon: ShieldCheck, count: knownHosts.length },
-  ];
 
   const { groupedHosts, ungroupedHosts, flatSpecialHosts } = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -350,6 +311,8 @@ export function Sidebar() {
                       toggleGroup(group.id);
                       setSelectedTag(null);
                       setSelectedGroupId(group.id);
+                      setActiveTab('vault');
+                      setActiveSection('hosts');
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();
@@ -425,63 +388,6 @@ export function Sidebar() {
             )}
           </>
         )}
-      </div>
-
-      {/* Bottom Module Navigation */}
-      <div
-        className="p-1.5 space-y-0.5 shrink-0"
-        style={{ borderTop: '1px solid var(--border)' }}
-      >
-        <div className="px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-          功能模块
-        </div>
-        {moduleItems.map((item) => {
-          const Icon = item.icon;
-          const isSelected =
-            activeSection === item.id && (item.id !== 'hosts' || !selectedGroupId);
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              data-testid={`sidebar-nav-${item.id}`}
-              onClick={() => {
-                setSelectedGroupId(null);
-                setSelectedTag(null);
-                setActiveTab('vault');
-                setActiveSection(item.id);
-              }}
-              style={{
-                background: isSelected ? 'var(--accent)' : undefined,
-                color: isSelected ? '#ffffff' : 'var(--text-primary)',
-              }}
-              className={`w-full h-[30px] px-2 rounded-[7px] flex items-center justify-between text-[12px] transition-colors cursor-pointer ${
-                isSelected ? 'font-medium shadow-apple-sm' : 'hover:bg-[var(--bg-toolbar-hover)]'
-              }`}
-            >
-              <span className="flex items-center gap-2 min-w-0">
-                <Icon
-                  size={13.5}
-                  className={isSelected ? 'text-white shrink-0' : 'text-[var(--accent)] shrink-0'}
-                />
-                <span className="truncate">{item.label}</span>
-              </span>
-              {typeof item.count === 'number' && item.count > 0 && (
-                <span
-                  className={`text-[10.5px] font-mono tabular-nums px-1.5 rounded-full ${
-                    isSelected
-                      ? 'bg-white/25 text-white'
-                      : item.badgeColor === 'green'
-                        ? 'bg-apple-green/15 text-[var(--sys-green)] font-semibold'
-                        : 'text-[var(--text-tertiary)]'
-                  }`}
-                >
-                  {item.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
     </aside>
   );

@@ -5,6 +5,7 @@ import { isMacPlatform, matchesModShortcut } from '@/lib/shortcuts';
 import { useUIStore } from '@/store/uiStore';
 import { useVaultStore } from '@/store/vaultStore';
 import { useWorkspaceStore } from '@/store/workspaceStore';
+import { ActivityRail } from '@/components/chrome/ActivityRail';
 import { CommandPalette } from '@/components/chrome/CommandPalette';
 import { ContextMenu } from '@/components/chrome/ContextMenu';
 import { HostKeyTrustSheet } from '@/components/chrome/HostKeyTrustSheet';
@@ -354,6 +355,7 @@ export default function App() {
         <LockScreen />
       ) : (
         <div className="flex-1 flex min-h-0 overflow-hidden relative">
+          <ActivityRail />
           {!sidebarCollapsed && (
             <>
               <Sidebar />

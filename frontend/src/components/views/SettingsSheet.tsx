@@ -768,8 +768,18 @@ export function SettingsSheet() {
 
                 {/* 自定义界面字体与字号 */}
                 <div className="space-y-2">
-                  <div className="text-[12px] font-medium text-apple-secondary">
-                    界面字体与字号（即时全局生效）
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[12px] font-medium text-apple-secondary">
+                      软件界面字体与字号（仅影响菜单、侧栏与表单，与终端字体独立）
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="settings-jump-terminal-fonts"
+                      onClick={() => setTab('terminal')}
+                      className="text-[11.5px] text-apple-accent hover:underline cursor-pointer shrink-0"
+                    >
+                      去改终端字体 →
+                    </button>
                   </div>
                   <div className="apple-inset-group">
                     <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
@@ -979,9 +989,23 @@ export function SettingsSheet() {
                   })}
                 </div>
 
-                <div className="apple-inset-group">
-                  <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
-                    <span className="text-[12.5px] text-apple-text">预设终端字体</span>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[12px] font-medium text-apple-secondary">
+                      终端命令行字体与字号（仅作用于终端窗口，与软件界面字体独立）
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="settings-jump-ui-fonts"
+                      onClick={() => setTab('appearance')}
+                      className="text-[11.5px] text-apple-accent hover:underline cursor-pointer shrink-0"
+                    >
+                      去改界面字体 →
+                    </button>
+                  </div>
+                  <div className="apple-inset-group">
+                    <div className="apple-inset-row px-4 py-2.5 flex items-center justify-between gap-4">
+                      <span className="text-[12.5px] text-apple-text">预设终端字体</span>
                     <select
                       data-testid="settings-mono-font-preset"
                       value={
@@ -1146,6 +1170,7 @@ export function SettingsSheet() {
                       />
                     </button>
                   </div>
+                </div>
                 </div>
               </div>
             )}

@@ -1,0 +1,34 @@
+name: termgod
+arch: amd64
+platform: linux
+version: ${VERSION}
+section: utils
+priority: optional
+maintainer: wutianxiang991216 <hello@termgod.dev>
+description: |
+  TermGod — Lightweight, local-first SSH, Telnet, SFTP & Terminal Studio.
+  Built with Wails v2, Go, React, TypeScript, and xterm.js.
+vendor: TermGod
+homepage: https://github.com/wutianxiang991216/TermGod
+license: MIT
+depends:
+  - libgtk-3-0
+  - libwebkit2gtk-4.1-0
+overrides:
+  rpm:
+    depends:
+      - gtk3
+      - webkit2gtk4.1
+contents:
+  - src: build/bin/TermGod
+    dst: /usr/bin/termgod
+    file_info:
+      mode: 0755
+  - src: packaging/linux/termgod.desktop
+    dst: /usr/share/applications/termgod.desktop
+    file_info:
+      mode: 0644
+  - src: build/appicon.png
+    dst: /usr/share/icons/hicolor/512x512/apps/termgod.png
+    file_info:
+      mode: 0644

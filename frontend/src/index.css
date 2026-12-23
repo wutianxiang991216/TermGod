@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  :where(svg.lucide) {
+    shape-rendering: geometricPrecision;
+  }
+
+  :where(svg.lucide[stroke-width='2']) {
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  :where(
+    svg.lucide[stroke-width='2'][width='9'],
+    svg.lucide[stroke-width='2'][width='10'],
+    svg.lucide[stroke-width='2'][width='11'],
+    svg.lucide[stroke-width='2'][width='12']
+  ) {
+    stroke-width: 1.75;
+  }
+
+  :where(
+    svg.lucide[stroke-width='2'][width='17'],
+    svg.lucide[stroke-width='2'][width='18'],
+    svg.lucide[stroke-width='2'][width='19']
+  ) {
+    stroke-width: 1.55;
+  }
+
+  :where(
+    svg.lucide[stroke-width='2'][width='20'],
+    svg.lucide[stroke-width='2'][width='22'],
+    svg.lucide[stroke-width='2'][width='24']
+  ) {
+    stroke-width: 1.45;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro SC', 'PingFang SC',
+      'Segoe UI Variable', 'Segoe UI Variable Text', 'Microsoft YaHei UI', 'Segoe UI', system-ui,
+      sans-serif;
+    font-size: 12px;
+    line-height: 1.42;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,671 @@
+/* ==========================================================================
+   TermGod Pro Studio Design System (SQLGod Apple-HIG Light & Dark)
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* SQLGod Core Studio Palette (Light) */
+  --bg-chrome: #f3f4f6;
+  --bg-menubar: rgba(245, 245, 247, 0.92);
+  --bg-toolbar: rgba(248, 248, 250, 0.94);
+  --bg-toolbar-hover: rgba(0, 0, 0, 0.055);
+  --bg-sidebar: #f2f2f5;
+  --bg-surface: #ffffff;
+  --bg-panel: #f5f5f7;
+  --bg-grid-header: #f5f5f7;
+  --bg-grid-stripe: #fafafa;
+  --bg-grid-hover: rgba(0, 122, 255, 0.06);
+  --bg-selected: rgba(0, 122, 255, 0.14);
+  --bg-selected-strong: #007aff;
+  --bg-tab-inactive: #ebecf0;
+  --bg-tab-active: #ffffff;
+  --bg-input: #ffffff;
+  --bg-statusbar: #f5f5f7;
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --menu-bg: rgba(255, 255, 255, 0.96);
+
+  /* Compatibility Aliases for Existing Tailwind Tokens */
+  --bg-primary: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-titlebar: var(--bg-menubar);
+  --bg-card: #ffffff;
+  --bg-card-grouped: #ffffff;
+  --bg-control: rgba(118, 118, 128, 0.09);
+  --bg-control-strong: rgba(118, 118, 128, 0.15);
+  --bg-hover: rgba(0, 0, 0, 0.045);
+  --bg-active: rgba(0, 122, 255, 0.12);
+  --bg-sheet: rgba(255, 255, 255, 0.90);
+  --bg-backdrop: rgba(0, 0, 0, 0.22);
+  --bg-terminal: #16171a;
+
+  /* Borders & Hairlines */
+  --border: rgba(0, 0, 0, 0.11);
+  --border-light: rgba(0, 0, 0, 0.065);
+  --separator: rgba(0, 0, 0, 0.11);
+  --separator-strong: rgba(0, 0, 0, 0.18);
+  --border-card: rgba(0, 0, 0, 0.09);
+  --border-glass: rgba(0, 0, 0, 0.11);
+
+  /* Typography */
+  --text-primary: #1d1d1f;
+  --text-secondary: #515154;
+  --text-tertiary: #86868b;
+  --text-on-accent: #ffffff;
+
+  /* System Semantic Colors (Light) */
+  --sys-blue: #007aff;
+  --sys-purple: #af52de;
+  --sys-pink: #ff2d55;
+  --sys-orange: #ff9500;
+  --sys-green: #28cd41;
+  --sys-teal: #0097a7;
+  --sys-yellow: #ffcc00;
+  --sys-red: #ff3b30;
+  --sys-graphite: #6e6e73;
+
+  /* Active Accent */
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --accent-ring: rgba(0, 122, 255, 0.28);
+
+  /* Shadows */
+  --shadow-tab: 0 1px 3px rgba(0, 0, 0, 0.09), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-lg: var(--shadow-popover);
+  --shadow-sheet: 0 22px 54px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.10);
+
+  --scrollbar-thumb: rgba(142, 142, 147, 0.34);
+  --scrollbar-thumb-hover: rgba(142, 142, 147, 0.58);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* SQLGod Core Studio Palette (Dark) */
+  --bg-chrome: #232325;
+  --bg-menubar: rgba(36, 36, 38, 0.94);
+  --bg-toolbar: rgba(38, 38, 40, 0.95);
+  --bg-toolbar-hover: rgba(255, 255, 255, 0.085);
+  --bg-sidebar: #1e1e20;
+  --bg-surface: #18181a;
+  --bg-panel: #242426;
+  --bg-grid-header: #262629;
+  --bg-grid-stripe: #1d1d1f;
+  --bg-grid-hover: rgba(10, 132, 255, 0.11);
+  --bg-selected: rgba(10, 132, 255, 0.24);
+  --bg-selected-strong: #0a84ff;
+  --bg-tab-inactive: #1c1c1e;
+  --bg-tab-active: #2c2c2e;
+  --bg-input: #141416;
+  --bg-statusbar: #222224;
+  --glass-bg: rgba(44, 44, 46, 0.86);
+  --menu-bg: rgba(38, 38, 40, 0.96);
+
+  /* Compatibility Aliases */
+  --bg-primary: #18181a;
+  --bg-elevated: #242426;
+  --bg-titlebar: var(--bg-menubar);
+  --bg-card: #222224;
+  --bg-card-grouped: #242426;
+  --bg-control: rgba(118, 118, 128, 0.22);
+  --bg-control-strong: rgba(118, 118, 128, 0.32);
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --bg-active: rgba(10, 132, 255, 0.20);
+  --bg-sheet: rgba(38, 38, 40, 0.92);
+  --bg-backdrop: rgba(0, 0, 0, 0.48);
+  --bg-terminal: #16171a;
+
+  /* Borders & Hairlines */
+  --border: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(255, 255, 255, 0.07);
+  --separator: rgba(255, 255, 255, 0.12);
+  --separator-strong: rgba(255, 255, 255, 0.19);
+  --border-card: rgba(255, 255, 255, 0.10);
+  --border-glass: rgba(255, 255, 255, 0.13);
+
+  /* Typography */
+  --text-primary: #f5f5f7;
+  --text-secondary: #aeaeb2;
+  --text-tertiary: #7c7c82;
+  --text-on-accent: #ffffff;
+
+  /* System Semantic Colors (Dark) */
+  --sys-blue: #0a84ff;
+  --sys-purple: #bf5af2;
+  --sys-pink: #ff375f;
+  --sys-orange: #ff9f0a;
+  --sys-green: #30d158;
+  --sys-teal: #40c8e0;
+  --sys-yellow: #ffd60a;
+  --sys-red: #ff453a;
+  --sys-graphite: #98989d;
+
+  /* Active Accent */
+  --accent: #0a84ff;
+  --accent-hover: #409cff;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --accent-ring: rgba(10, 132, 255, 0.34);
+
+  /* Shadows */
+  --shadow-tab: 0 1px 4px rgba(0, 0, 0, 0.42), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --shadow-lg: var(--shadow-popover);
+  --shadow-sheet: 0 26px 64px rgba(0, 0, 0, 0.60), 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+
+  --scrollbar-thumb: rgba(142, 142, 147, 0.34);
+  --scrollbar-thumb-hover: rgba(142, 142, 147, 0.58);
+}
+
+/* ==========================================================================
+   7 Accent Color Palettes
+   ========================================================================== */
+
+[data-accent='blue'] {
+  --accent: var(--sys-blue);
+  --accent-hover: #1b88ff;
+  --accent-soft: rgba(10, 132, 255, 0.15);
+  --accent-ring: rgba(10, 132, 255, 0.32);
+}
+
+[data-accent='purple'] {
+  --accent: var(--sys-purple);
+  --accent-hover: #c86df5;
+  --accent-soft: rgba(175, 82, 222, 0.15);
+  --accent-ring: rgba(175, 82, 222, 0.34);
+}
+
+[data-accent='pink'] {
+  --accent: var(--sys-pink);
+  --accent-hover: #ff4f73;
+  --accent-soft: rgba(255, 45, 85, 0.15);
+  --accent-ring: rgba(255, 45, 85, 0.34);
+}
+
+[data-accent='orange'] {
+  --accent: var(--sys-orange);
+  --accent-hover: #ffa928;
+  --accent-soft: rgba(255, 149, 0, 0.15);
+  --accent-ring: rgba(255, 149, 0, 0.34);
+}
+
+[data-accent='green'] {
+  --accent: var(--sys-green);
+  --accent-hover: #3cd964;
+  --accent-soft: rgba(40, 205, 65, 0.15);
+  --accent-ring: rgba(40, 205, 65, 0.34);
+}
+
+[data-accent='teal'] {
+  --accent: var(--sys-teal);
+  --accent-hover: #52d4e6;
+  --accent-soft: rgba(0, 151, 167, 0.15);
+  --accent-ring: rgba(0, 151, 167, 0.34);
+}
+
+[data-accent='graphite'] {
+  --accent: var(--sys-graphite);
+  --accent-hover: #98989d;
+  --accent-soft: rgba(142, 142, 147, 0.18);
+  --accent-ring: rgba(142, 142, 147, 0.34);
+}
+
+/* ==========================================================================
+   Wails Window Dragging Helpers
+   ========================================================================== */
+
+.wails-drag {
+  --wails-draggable: drag;
+  -webkit-app-region: drag;
+}
+
+.wails-nodrag {
+  --wails-draggable: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+/* ==========================================================================
+   SQLGod Pro Studio Materials & Component Helpers
+   ========================================================================== */
+
+.tg-glass,
+.apple-vibrancy-sheet {
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-popover);
+}
+
+.tg-menu-glass {
+  background: var(--menu-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-popover);
+}
+
+.apple-vibrancy-sidebar {
+  background-color: var(--bg-sidebar);
+}
+
+.apple-vibrancy-titlebar {
+  background-color: var(--bg-menubar);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+[data-vibrancy='false'] .tg-glass,
+[data-vibrancy='false'] .tg-menu-glass,
+[data-vibrancy='false'] .apple-vibrancy-sheet,
+[data-vibrancy='false'] .apple-vibrancy-titlebar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme='light'][data-vibrancy='false'] .tg-glass,
+[data-theme='light'][data-vibrancy='false'] .apple-vibrancy-sheet {
+  background: #ffffff;
+}
+
+[data-theme='dark'][data-vibrancy='false'] .tg-glass,
+[data-theme='dark'][data-vibrancy='false'] .apple-vibrancy-sheet {
+  background: #262628;
+}
+
+.tg-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: background-color 0.08s ease, color 0.08s ease;
+}
+
+.tg-menu-item:hover:not(:disabled) {
+  background: var(--accent);
+  color: #ffffff !important;
+}
+
+.tg-menu-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tg-menu-item-danger:hover:not(:disabled) {
+  background: var(--sys-red);
+  color: #ffffff !important;
+}
+
+.tg-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-tab-inactive);
+  border: 0.5px solid var(--border);
+  gap: 2px;
+}
+
+.tg-segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+}
+
+.tg-segmented-btn.active {
+  background: var(--bg-tab-active);
+  color: var(--text-primary);
+  font-weight: 500;
+  box-shadow: var(--shadow-tab);
+}
+
+.tg-btn,
+.apple-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, transform 0.06s ease;
+}
+
+.tg-btn:hover:not(:disabled),
+.apple-btn-secondary:hover:not(:disabled) {
+  background: var(--bg-panel);
+  border-color: color-mix(in srgb, var(--border) 55%, var(--text-tertiary));
+}
+
+.tg-btn:active:not(:disabled),
+.apple-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.tg-btn:disabled,
+.apple-btn-secondary:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tg-btn-primary,
+.apple-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #ffffff), var(--accent));
+  border: 1px solid var(--accent);
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 122, 255, 0.25), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.06s ease, opacity 0.12s ease;
+}
+
+.tg-btn-primary:hover:not(:disabled),
+.apple-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-hover) 88%, #ffffff), var(--accent-hover));
+  border-color: var(--accent-hover);
+}
+
+.tg-btn-primary:active:not(:disabled),
+.apple-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.tg-btn-primary:disabled,
+.apple-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tg-toolbar-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.08s ease;
+}
+
+.tg-toolbar-btn .tg-toolbar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--text-secondary);
+  transition: color 0.14s ease;
+}
+
+.tg-toolbar-btn .tg-toolbar-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.tg-toolbar-btn:hover:not(:disabled) {
+  background: var(--bg-toolbar-hover);
+  color: var(--text-primary);
+}
+
+.tg-toolbar-btn:hover:not(:disabled) .tg-toolbar-icon {
+  color: var(--text-primary);
+}
+
+.tg-toolbar-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tg-toolbar-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.tg-toolbar-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.tg-toolbar-btn.active .tg-toolbar-icon {
+  color: var(--accent);
+}
+
+.tg-toolbar-btn.primary .tg-toolbar-icon {
+  color: var(--accent);
+}
+
+.tg-toolbar-btn.primary .tg-toolbar-label {
+  color: var(--text-primary);
+}
+
+.tg-input,
+.tg-select,
+.apple-input {
+  height: 26px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.tg-input:hover:not(:focus),
+.tg-select:hover:not(:focus),
+.apple-input:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--border) 55%, var(--text-tertiary));
+}
+
+.tg-input:focus,
+.tg-select:focus,
+.apple-input:focus,
+.apple-focus:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+  outline: none;
+}
+
+.apple-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.apple-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--separator-strong);
+}
+
+.apple-inset-group {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.apple-inset-row + .apple-inset-row {
+  border-top: 1px solid var(--border-light);
+}
+
+/* ==========================================================================
+   Animations & Spring Transitions
+   ========================================================================== */
+
+@keyframes appleSheetIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes appleDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes appleToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-apple-sheet,
+.tg-sheet-in {
+  animation: appleSheetIn 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-apple-drawer {
+  animation: appleDrawerIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-apple-toast {
+  animation: appleToastIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ==========================================================================
+   SQLGod Thin Overlay Scrollbars
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.no-scrollbar::-webkit-scrollbar,
+.tg-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar,
+.tg-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ==========================================================================
+   Status Badges
+   ========================================================================== */
+
+.apple-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.apple-badge-neutral {
+  background: var(--bg-control);
+  color: var(--text-secondary);
+  border: 0.5px solid var(--border-light);
+}
+
+.apple-badge-green {
+  background: color-mix(in srgb, var(--sys-green) 14%, transparent);
+  color: color-mix(in srgb, var(--sys-green) 80%, var(--text-primary));
+  border: 0.5px solid color-mix(in srgb, var(--sys-green) 32%, transparent);
+}
+
+.apple-badge-red {
+  background: color-mix(in srgb, var(--sys-red) 14%, transparent);
+  color: var(--sys-red);
+  border: 0.5px solid color-mix(in srgb, var(--sys-red) 32%, transparent);
+}
+
+.apple-badge-blue {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}

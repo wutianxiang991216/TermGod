@@ -1,0 +1,37 @@
+# Binaries & build outputs
+/build/bin/
+/build/windows/installer/tmp/
+/build/windows/installer/wails_tools.nsh
+/release/
+/release-notes.md
+/TermGod
+/TermGod.exe
+/termgod
+/termgod.exe
+*.exe
+*.app
+*.dmg
+
+# Frontend dependencies & builds
+/frontend/node_modules/
+/frontend/dist/
+/frontend/wailsjs/
+/frontend/package.json.md5
+/frontend/vite.config.js
+/frontend/vite.config.d.ts
+*.tsbuildinfo
+
+# Local vault & runtime artifacts
+*.tgod
+*.key
+.DS_Store
+Thumbs.db
+
+# Go test & coverage
+*.test
+*.out
+coverage.txt
+
+# Editor / IDE
+.vscode/
+.idea/

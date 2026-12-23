@@ -1,0 +1,19 @@
+{
+  "fixed": {
+    "file_version": "0.1.0.0",
+    "product_version": "0.1.0.0"
+  },
+  "info": {
+    "0409": {
+      "ProductVersion": "0.1.0",
+      "FileVersion": "0.1.0.0",
+      "CompanyName": "TermGod",
+      "FileDescription": "TermGod — Lightweight SSH, SFTP & Terminal Client",
+      "InternalName": "TermGod",
+      "OriginalFilename": "TermGod.exe",
+      "LegalCopyright": "Copyright © 2026 TermGod",
+      "ProductName": "TermGod",
+      "Comments": "https://github.com/wutianxiang991216/TermGod"
+    }
+  }
+}

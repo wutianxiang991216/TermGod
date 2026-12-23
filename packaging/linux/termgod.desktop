@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=TermGod
+Comment=Lightweight SSH, Telnet, SFTP & Terminal Studio
+Exec=/usr/bin/termgod
+Icon=termgod
+Terminal=false
+Categories=Development;System;TerminalEmulator;
+StartupWMClass=TermGod
+Keywords=SSH;SFTP;Telnet;Terminal;Remote;Shell;

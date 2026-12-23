@@ -461,3 +461,99 @@ func clampPercent(v float64) float64 {
 	}
 	return v
 }
+
+func parseDarwinVMStat(raw string, pageSize, memTotal uint64) (memUsed uint64, memPct float64) {
+	if pageSize == 0 {
+		pageSize = 4096
+	}
+	var active, wired, compressed uint64
+
+	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		if idx := strings.Index(line, "page size of "); idx >= 0 {
+			rest := line[idx+len("page size of "):]
+			fields := strings.Fields(rest)
+			if len(fields) > 0 {
+				if parsedPS, err := strconv.ParseUint(fields[0], 10, 64); err == nil && parsedPS > 0 {
+					pageSize = parsedPS
+				}
+			}
+		}
+
+		k, v, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		key := strings.Trim(strings.TrimSpace(k), `"`)
+		valStr := strings.TrimSuffix(strings.TrimSpace(v), ".")
+		val, err := strconv.ParseUint(valStr, 10, 64)
+		if err != nil {
+			continue
+		}
+
+		switch key {
+		case "Pages active":
+			active = val
+		case "Pages wired down":
+			wired = val
+		case "Pages occupied by compressor":
+			compressed = val
+		}
+	}
+
+	memUsed = (active + wired + compressed) * pageSize
+	if memTotal > 0 {
+		if memUsed > memTotal {
+			memUsed = memTotal
+		}
+		memPct = clampPercent(float64(memUsed) / float64(memTotal) * 100.0)
+	}
+	return memUsed, memPct
+}
+
+func parseDarwinLoadAvg(raw string) [3]float64 {
+	var load [3]float64
+	cleaned := strings.NewReplacer("{", " ", "}", " ").Replace(raw)
+	fields := strings.Fields(cleaned)
+	for i := 0; i < 3 && i < len(fields); i++ {
+		if v, err := strconv.ParseFloat(fields[i], 64); err == nil {
+			load[i] = v
+		}
+	}
+	return load
+}
+
+func parseDarwinPSOutput(raw string, cpuCores int) ([]types.ProcessInfo, float64) {
+	if cpuCores <= 0 {
+		cpuCores = 1
+	}
+	procs := []types.ProcessInfo{}
+	var sumCPU float64
+
+	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 4 || strings.EqualFold(fields[0], "PID") {
+			continue
+		}
+		pid, err := strconv.Atoi(fields[0])
+		if err != nil {
+			continue
+		}
+		cpuVal, _ := strconv.ParseFloat(fields[1], 64)
+		memVal, _ := strconv.ParseFloat(fields[2], 64)
+		sumCPU += cpuVal
+
+		if len(procs) < 8 {
+			cmd := strings.Join(fields[3:], " ")
+			procs = append(procs, types.ProcessInfo{
+				PID:     pid,
+				Name:    path.Base(cmd),
+				CPUPct:  cpuVal,
+				MemPct:  memVal,
+				Command: cmd,
+			})
+		}
+	}
+
+	cpuPct := clampPercent(sumCPU / float64(cpuCores))
+	return procs, cpuPct
+}

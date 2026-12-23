@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package ssh
 
@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"termgod/internal/types"
@@ -67,7 +66,6 @@ func (m *Manager) collectLocalMetrics(_ context.Context, hostID string) (types.S
 		return metrics, nil
 	}
 
-	// Graceful fallback on macOS / BSD
 	return types.ServerMetrics{
 		HostID:       hostID,
 		Timestamp:    now.Unix(),
@@ -92,27 +90,4 @@ func readLinuxOSRelease() string {
 		}
 	}
 	return "Linux " + runtime.GOARCH
-}
-
-func collectRootDiskStatfs() []types.DiskUsage {
-	var st syscall.Statfs_t
-	if err := syscall.Statfs("/", &st); err != nil || st.Blocks == 0 {
-		return []types.DiskUsage{}
-	}
-	bsize := uint64(st.Bsize)
-	total := st.Blocks * bsize
-	free := st.Bfree * bsize
-	var used uint64
-	if total > free {
-		used = total - free
-	}
-	return []types.DiskUsage{
-		{
-			Mount:      "/",
-			Filesystem: "local",
-			TotalBytes: total,
-			UsedBytes:  used,
-			UsedPct:    clampPercent(float64(used) / float64(total) * 100.0),
-		},
-	}
 }

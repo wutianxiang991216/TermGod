@@ -284,3 +284,40 @@ func TestBatchExecAndRemoteMetricsOverSSH(t *testing.T) {
 		t.Fatalf("expected timeout error result, got %+v", timeoutRes)
 	}
 }
+
+func TestParseDarwinLocalMetricHelpers(t *testing.T) {
+	vmSample := `Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               10000.
+Pages active:                             200000.
+Pages inactive:                           100000.
+Pages wired down:                         50000.
+Pages occupied by compressor:             25000.
+`
+	const memTotal uint64 = 16 * 1024 * 1024 * 1024 // 16 GiB
+	used, pct := parseDarwinVMStat(vmSample, 4096, memTotal)
+	wantUsed := uint64(200000+50000+25000) * 16384
+	if used != wantUsed {
+		t.Fatalf("expected macOS vm_stat used=%d, got %d", wantUsed, used)
+	}
+	wantPct := float64(wantUsed) / float64(memTotal) * 100.0
+	if math.Abs(pct-wantPct) > 0.01 {
+		t.Fatalf("expected macOS memPct ~%.3f, got %.3f", wantPct, pct)
+	}
+
+	load := parseDarwinLoadAvg("{ 1.23 0.98 0.85 }")
+	if load != [3]float64{1.23, 0.98, 0.85} {
+		t.Fatalf("unexpected macOS loadavg: %+v", load)
+	}
+
+	psSample := `  PID  %CPU %MEM COMM
+ 4321  80.0  3.5 /Applications/TermGod.app/Contents/MacOS/TermGod
+  999  20.0  1.0 /usr/libexec/logd
+`
+	procs, cpuPct := parseDarwinPSOutput(psSample, 4)
+	if len(procs) != 2 || procs[0].PID != 4321 || procs[0].Name != "TermGod" {
+		t.Fatalf("unexpected macOS ps procs: %+v", procs)
+	}
+	if math.Abs(cpuPct-25.0) > 0.01 {
+		t.Fatalf("expected macOS cpuPct 25.0, got %.3f", cpuPct)
+	}
+}

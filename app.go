@@ -257,7 +257,7 @@ func (a *App) InstallDownloadedUpdate() error {
 		a.mu.RUnlock()
 		if !devMode && ctx != nil {
 			go func() {
-				time.Sleep(150 * time.Millisecond)
+				time.Sleep(250 * time.Millisecond)
 				wailsruntime.Quit(ctx)
 			}()
 		}

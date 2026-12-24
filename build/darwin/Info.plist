@@ -11,9 +11,9 @@
 	<key>CFBundleIdentifier</key>
 	<string>dev.termgod.app</string>
 	<key>CFBundleVersion</key>
-	<string>0.1.1</string>
+	<string>0.1.2</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.1</string>
+	<string>0.1.2</string>
 	<key>CFBundleGetInfoString</key>
 	<string>TermGod — Lightweight SSH, SFTP &amp; Terminal Client</string>
 	<key>CFBundleIconFile</key>

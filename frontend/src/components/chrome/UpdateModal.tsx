@@ -215,7 +215,7 @@ export function UpdateModal() {
 
   if (!open) return null;
 
-  const currentVer = updateInfo?.currentVersion || appVersionInfo?.version || '0.1.1';
+  const currentVer = updateInfo?.currentVersion || appVersionInfo?.version || '0.1.2';
   const targetVer = updateStatus.version || updateInfo?.latestVersion || '';
   const hasUpdate = Boolean(!updateChecking && !updateError && updateInfo?.hasUpdate);
   const isUpToDate = Boolean(!updateChecking && !updateError && updateInfo && !updateInfo.hasUpdate);
@@ -276,6 +276,9 @@ export function UpdateModal() {
     setInstalling(true);
     try {
       await backend.installDownloadedUpdate();
+      window.setTimeout(() => {
+        setInstalling(false);
+      }, 3000);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setUpdateStatus({
@@ -283,8 +286,7 @@ export function UpdateModal() {
         version: targetVer,
         message: msg,
       });
-      addToast({ title: '启动安装程序失败', message: msg, variant: 'error' });
-    } finally {
+      addToast({ title: '启动更新失败', message: msg, variant: 'error' });
       setInstalling(false);
     }
   };
@@ -421,7 +423,7 @@ export function UpdateModal() {
                     </span>
                   </div>
                   <div className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
-                    点击下方「立即安装更新」将启动安装程序（保留全部本地加密主机库与偏好配置）。
+                    点击下方「立即重启并更新」将自动退出当前窗口、应用新版本并重新启动 TermGod（保留全部本地加密主机库与偏好配置）。
                   </div>
                   {updateStatus.downloadedPath && (
                     <div className="text-[11px] font-mono text-[var(--text-tertiary)] break-all pt-0.5">
@@ -801,7 +803,7 @@ export function UpdateModal() {
                   className="tg-btn-primary"
                 >
                   <RefreshCw size={12} className={installing ? 'animate-spin' : ''} />
-                  <span>{installing ? '正在启动安装...' : '立即安装更新'}</span>
+                  <span>{installing ? '正在退出并更新...' : '立即重启并更新'}</span>
                 </button>
               </>
             ) : phase === 'downloading' ? (

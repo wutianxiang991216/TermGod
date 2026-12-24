@@ -18,7 +18,7 @@ assignees: []
 
 ## 运行环境信息
 
-- **TermGod 版本**：（例如 `v0.1.0`，可在 `偏好设置 → 常规` 或 `帮助 → 检查更新` 查看）
+- **TermGod 版本**：（例如 `v0.1.3`，可在 `偏好设置 → 常规` 或 `帮助 → 检查更新` 查看）
 - **操作系统与架构**：（例如 `Windows 11 x64` / `macOS 15 arm64` / `Ubuntu 24.04 x64`）
 - **安装包形态**：（例如 `Windows setup.exe` / `portable.zip` / `macOS dmg` / `macOS zip` / `Linux AppImage` / `.deb` / `.rpm` / `.tar.gz` / 源码运行）
 - **涉及功能模块**：（例如 `SSH/跳板机连接` / `Telnet` / `本地终端 (PowerShell/Zsh)` / `SFTP 与多格式预览` / `系统监控` / `AI 助手` / `端到端云同步` / `网络工具` / `自动更新`）

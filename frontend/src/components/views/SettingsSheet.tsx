@@ -405,7 +405,7 @@ export function SettingsSheet() {
           </div>
 
           <div className="px-2.5 py-2 text-[11px] text-apple-tertiary">
-            TermGod v{appVersionInfo?.version || '0.1.2'}
+            TermGod v{appVersionInfo?.version || '0.1.3'}
           </div>
         </aside>
 
@@ -584,7 +584,7 @@ export function SettingsSheet() {
                       <div className="text-[12.5px] font-medium text-apple-text flex items-center gap-2">
                         <span>软件更新</span>
                         <span className="apple-badge apple-badge-neutral font-mono">
-                          v{appVersionInfo?.version || '0.1.2'}
+                          v{appVersionInfo?.version || '0.1.3'}
                         </span>
                         {updateInfo?.hasUpdate && (
                           <span className="apple-badge apple-badge-blue font-mono">

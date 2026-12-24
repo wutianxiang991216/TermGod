@@ -2019,7 +2019,7 @@ export const backend = {
     if (mode === 'wails') return wailsApp()!.GetAppVersionInfo();
     if (mode === 'http') return httpJson<AppVersionInfo>('/api/update/version');
     return {
-      version: '0.1.2',
+      version: '0.1.3',
       platform: cachedPlatform,
       arch: 'amd64',
       installKind: 'dev',
@@ -2038,11 +2038,11 @@ export const backend = {
     }
     const assets: ReleaseAssetInfo[] = [];
     return {
-      currentVersion: '0.1.2',
-      latestVersion: '0.1.2',
-      tagName: 'v0.1.2',
+      currentVersion: '0.1.3',
+      latestVersion: '0.1.3',
+      tagName: 'v0.1.3',
       hasUpdate: false,
-      releaseName: 'TermGod v0.1.2',
+      releaseName: 'TermGod v0.1.3',
       releaseNotes: '',
       releaseUrl: 'https://github.com/wutianxiang991216/TermGod/releases',
       platform: cachedPlatform,

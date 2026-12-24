@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { WebLinksAddon } from '@xterm/addon-web-links';
-import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 import {
   AlertCircle,
+  Check,
   ChevronDown,
   ChevronUp,
   Circle,
@@ -14,6 +14,7 @@ import {
   FileDown,
   FolderSync,
   Highlighter,
+  MoreHorizontal,
   Play,
   Radio,
   RefreshCw,
@@ -116,15 +117,21 @@ export function TerminalPane({
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const paneHeaderRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const searchAddonRef = useRef<SearchAddon | null>(null);
-  const webglAddonRef = useRef<WebglAddon | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const isDemoModeRef = useRef(false);
   const lastDimsRef = useRef<{ cols: number; rows: number }>({ cols: 0, rows: 0 });
   const rafFitRef = useRef<number | null>(null);
+
+  // Responsive pane toolbar width & overflow popover
+  const [paneWidth, setPaneWidth] = useState<number>(640);
+  const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
 
   // WindTerm Highlighter & Stream Decoder
   const [highlightOn, setHighlightOn] = useState<boolean>(settings.highlightEnabled ?? true);
@@ -342,11 +349,7 @@ export function TerminalPane({
       } else {
         const leftover = highlighterRef.current.flushPending();
         if (leftover) term.write(leftover);
-        if (raw instanceof ArrayBuffer) {
-          term.write(new Uint8Array(raw));
-        } else {
-          term.write(raw);
-        }
+        if (decoded) term.write(decoded);
       }
     },
     [leaf.paneId]
@@ -486,6 +489,8 @@ export function TerminalPane({
       cursorBlink: settings.cursorBlink,
       scrollback: settings.scrollback,
       allowProposedApi: true,
+      customGlyphs: true,
+      rescaleOverlappingGlyphs: true,
       macOptionIsMeta: platform === 'darwin',
       rightClickSelectsWord: false,
       scrollSensitivity: 3,
@@ -503,25 +508,6 @@ export function TerminalPane({
     term.loadAddon(webLinksAddon);
 
     term.open(el);
-
-    let webglAddon: WebglAddon | null = null;
-    try {
-      webglAddon = new WebglAddon();
-      webglAddon.onContextLoss(() => {
-        try {
-          webglAddon?.dispose();
-        } catch {
-          // ignore
-        }
-        if (webglAddonRef.current === webglAddon) {
-          webglAddonRef.current = null;
-        }
-      });
-      term.loadAddon(webglAddon);
-      webglAddonRef.current = webglAddon;
-    } catch {
-      webglAddonRef.current = null;
-    }
 
     termRef.current = term;
     fitAddonRef.current = fitAddon;
@@ -709,12 +695,6 @@ export function TerminalPane({
       dataDisposable.dispose();
       binaryDisposable.dispose();
       searchResultDisposable.dispose();
-      try {
-        webglAddonRef.current?.dispose();
-      } catch {
-        // ignore
-      }
-      webglAddonRef.current = null;
       searchAddonRef.current = null;
       fitAddonRef.current = null;
       term.dispose();
@@ -739,13 +719,31 @@ export function TerminalPane({
     term.options.scrollback = settings.scrollback;
     term.options.macOptionIsMeta = platform === 'darwin';
 
-    try {
-      webglAddonRef.current?.clearTextureAtlas();
-    } catch {
-      // ignore if webgl not active
+    scheduleFit();
+    const rafRefresh = requestAnimationFrame(() => {
+      const t = termRef.current;
+      if (t && t.rows > 0) {
+        t.refresh(0, t.rows - 1);
+      }
+    });
+
+    let fontCancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (fontCancelled) return;
+        const t = termRef.current;
+        if (!t) return;
+        scheduleFit();
+        if (t.rows > 0) {
+          t.refresh(0, t.rows - 1);
+        }
+      });
     }
 
-    scheduleFit();
+    return () => {
+      fontCancelled = true;
+      cancelAnimationFrame(rafRefresh);
+    };
   }, [
     resolvedTheme,
     settings.fontFamily,
@@ -761,10 +759,56 @@ export function TerminalPane({
   useEffect(() => {
     if (!isTabActive) return;
     scheduleFit();
-    if (isActivePane && !search.open && !snippetsOpen) {
-      requestAnimationFrame(() => termRef.current?.focus());
-    }
+    const rafRefresh = requestAnimationFrame(() => {
+      const t = termRef.current;
+      if (t && t.rows > 0) {
+        t.refresh(0, t.rows - 1);
+      }
+      if (isActivePane && !search.open && !snippetsOpen) {
+        t?.focus();
+      }
+    });
+    return () => cancelAnimationFrame(rafRefresh);
   }, [isTabActive, isActivePane, search.open, snippetsOpen, scheduleFit]);
+
+  // Measure actual pane header width so split panes collapse overflow icons cleanly
+  useEffect(() => {
+    const el = paneHeaderRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.round(entry.contentRect.width);
+        if (w > 0) setPaneWidth(w);
+      }
+    });
+    ro.observe(el);
+    const initialW = Math.round(el.getBoundingClientRect().width);
+    if (initialW > 0) setPaneWidth(initialW);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (moreMenuRef.current?.contains(target) || moreBtnRef.current?.contains(target)) {
+        return;
+      }
+      setMoreMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMoreMenuOpen(false);
+        termRef.current?.focus();
+      }
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [moreMenuOpen]);
 
   // Transport connection: Authenticated WebSocket OR Demo Mode fallback
   useEffect(() => {
@@ -774,6 +818,9 @@ export function TerminalPane({
     let initialPingTimer: number | null = null;
     let ws: WebSocket | null = null;
 
+    textDecoderRef.current = new TextDecoder('utf-8');
+    highlighterRef.current.reset();
+    cwdTailRef.current.value = '';
     setRttMs(null);
     updatePaneStatus(leaf.sessionId, 'connecting');
 
@@ -1342,8 +1389,19 @@ export function TerminalPane({
   const closePaneShortcutLabel = formatActionShortcut('close-tab', platform);
   const broadcastShortcutLabel = formatActionShortcut('toggle-broadcast', platform);
 
+  const isWideHeader = paneWidth >= 560;
+  const isMediumHeader = paneWidth >= 400 && paneWidth < 560;
+  const showInlineSearch = isWideHeader || isMediumHeader || paneWidth >= 300;
+  const showInlineSplit = isWideHeader || isMediumHeader;
+  const showInlineHostSubtitle = paneWidth >= 660;
+  const showInlineRtt = paneWidth >= 460;
+  const showInlinePills = paneWidth >= 520;
+  const hasHiddenActiveState =
+    !isWideHeader &&
+    (recording || ((broadcastEnabled || globalBroadcastActive) && !showInlinePills));
+
   const iconBtnCls = (active = false) =>
-    `h-[22px] w-[22px] rounded-[5px] flex items-center justify-center transition-colors ${
+    `h-[22px] w-[22px] rounded-[5px] flex items-center justify-center shrink-0 transition-colors ${
       active
         ? 'bg-[var(--accent)] text-white'
         : resolvedTheme.isDark
@@ -1361,172 +1419,184 @@ export function TerminalPane({
       }`}
       style={{ backgroundColor: resolvedTheme.theme.background }}
     >
-      {/* Compact 30px Pane Toolbar */}
+      {/* Compact 30px Container-Responsive Pane Toolbar */}
       <div
-        className={`h-[30px] shrink-0 px-2.5 flex items-center justify-between gap-2 border-b select-none backdrop-blur-md transition-colors ${
+        ref={paneHeaderRef}
+        className={`h-[30px] shrink-0 px-2.5 flex items-center justify-between gap-2 border-b select-none backdrop-blur-md transition-colors relative z-20 ${
           resolvedTheme.isDark
             ? 'bg-black/35 border-white/10 text-[#F5F5F7]'
             : 'bg-white/75 border-black/10 text-[#1D1D1F]'
         }`}
       >
-        {/* Left: Status dot + Title + Host subtitle + RTT + Recording/Broadcast pills */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        {/* Left: Status dot + Title + Progressive Badges (never crushed by right buttons) */}
+        <div className="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
-            title={`状态: ${statusLabel}`}
+            title={`状态: ${statusLabel} · ${hostSubtitle}${rttMs !== null ? ` · ${rttMs}ms` : ''}`}
           />
-          <span className="text-[12px] font-medium truncate">{leaf.title}</span>
-          <span
-            className={`text-[11px] font-mono truncate hidden sm:inline ${
-              resolvedTheme.isDark ? 'text-white/45' : 'text-black/45'
-            }`}
-          >
-            {hostSubtitle}
-          </span>
-
-          {(leaf.kind === 'ssh' || leaf.kind === 'telnet') && rttMs !== null && leaf.status === 'connected' && (
+          <span className="text-[12px] font-medium truncate min-w-0">{leaf.title}</span>
+          {showInlineHostSubtitle && (
             <span
-              title="WebSocket 实时往返延迟"
-              className={`px-1.5 py-0.2 rounded-[4px] font-mono text-[10px] tabular-nums shrink-0 ${
-                rttMs < 80
-                  ? 'bg-apple-green/15 text-apple-green'
-                  : rttMs < 200
-                    ? 'bg-apple-orange/15 text-apple-orange'
-                    : 'bg-apple-red/15 text-apple-red'
+              className={`text-[11px] font-mono truncate max-w-[180px] ${
+                resolvedTheme.isDark ? 'text-white/45' : 'text-black/45'
               }`}
             >
-              {rttMs}ms
+              {hostSubtitle}
             </span>
           )}
 
-          {recording && (
+          {showInlineRtt &&
+            (leaf.kind === 'ssh' || leaf.kind === 'telnet') &&
+            rttMs !== null &&
+            leaf.status === 'connected' && (
+              <span
+                title="WebSocket 实时往返延迟"
+                className={`px-1.5 py-0.2 rounded-[4px] font-mono text-[10px] tabular-nums shrink-0 ${
+                  rttMs < 80
+                    ? 'bg-apple-green/15 text-apple-green'
+                    : rttMs < 200
+                      ? 'bg-apple-orange/15 text-apple-orange'
+                      : 'bg-apple-red/15 text-apple-red'
+                }`}
+              >
+                {rttMs}ms
+              </span>
+            )}
+
+          {showInlinePills && recording && (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-apple-red/20 text-apple-red border border-apple-red/30 inline-flex items-center gap-1 shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-apple-red animate-pulse" />
-              <span className="hidden md:inline">录制中</span>
+              <span>录制中</span>
             </span>
           )}
 
-          {(broadcastEnabled || globalBroadcastActive) && (
+          {showInlinePills && (broadcastEnabled || globalBroadcastActive) && (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-apple-orange/20 text-apple-orange border border-apple-orange/30 inline-flex items-center gap-1 shrink-0">
               <Radio className="w-2.5 h-2.5" />
-              <span className="hidden md:inline">{globalBroadcastActive ? '全局广播' : '广播'}</span>
+              <span>{globalBroadcastActive ? '全局广播' : '广播'}</span>
             </span>
           )}
         </div>
 
-        {/* Right: WindTerm + Split Quick Action Buttons */}
+        {/* Right: Quick Action Buttons (overflow cleanly collapses into ... menu on narrow split panes) */}
         <div className="flex items-center gap-0.5 shrink-0">
-          {paneCount > 1 && (
+          {isWideHeader && (
+            <>
+              {paneCount > 1 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleBroadcast(tabId);
+                  }}
+                  title={`切换窗格广播 (${broadcastShortcutLabel})`}
+                  className={`h-[22px] px-1.5 rounded-[5px] flex items-center gap-1 text-[11px] font-medium transition-colors mr-0.5 shrink-0 ${
+                    broadcastEnabled
+                      ? 'bg-apple-orange/20 text-apple-orange'
+                      : resolvedTheme.isDark
+                        ? 'text-white/60 hover:text-white hover:bg-white/10'
+                        : 'text-black/60 hover:text-black hover:bg-black/5'
+                  }`}
+                >
+                  <Radio className="w-3 h-3" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setHighlightOn((v) => !v);
+                }}
+                title={highlightOn ? '关闭关键词高亮' : '开启关键词高亮'}
+                className={iconBtnCls(highlightOn)}
+              >
+                <Highlighter className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAutocompleteOpen((v) => !v);
+                }}
+                title="智能命令补全条"
+                className={iconBtnCls(autocompleteOpen)}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleRecording();
+                }}
+                title={recording ? '停止录制会话' : '录制会话日志'}
+                className={`h-[22px] w-[22px] rounded-[5px] flex items-center justify-center shrink-0 transition-colors ${
+                  recording
+                    ? 'bg-apple-red/20 text-apple-red'
+                    : resolvedTheme.isDark
+                      ? 'text-white/65 hover:text-white hover:bg-white/10'
+                      : 'text-black/65 hover:text-black hover:bg-black/5'
+                }`}
+              >
+                {recording ? (
+                  <Square className="w-3 h-3 fill-current" />
+                ) : (
+                  <Circle className="w-3 h-3 text-apple-red" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleExportTranscript();
+                }}
+                title="导出终端日志 (.log)"
+                className={iconBtnCls(false)}
+              >
+                <FileDown className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                ref={snippetsButtonRef}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActivePane(tabId, leaf.paneId);
+                  setSnippetsOpen((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      requestAnimationFrame(() => snippetFilterInputRef.current?.focus());
+                    }
+                    return next;
+                  });
+                }}
+                title="命令片段"
+                className={iconBtnCls(snippetsOpen)}
+              >
+                <Code2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+
+          {showInlineSearch && (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                toggleBroadcast(tabId);
+                handleOpenSearch();
               }}
-              title={`切换窗格广播 (${broadcastShortcutLabel})`}
-              className={`h-[22px] px-1.5 rounded-[5px] flex items-center gap-1 text-[11px] font-medium transition-colors mr-0.5 ${
-                broadcastEnabled
-                  ? 'bg-apple-orange/20 text-apple-orange'
-                  : resolvedTheme.isDark
-                    ? 'text-white/60 hover:text-white hover:bg-white/10'
-                    : 'text-black/60 hover:text-black hover:bg-black/5'
-              }`}
+              title={`查找 (${findShortcutLabel})`}
+              className={iconBtnCls(search.open)}
             >
-              <Radio className="w-3 h-3" />
+              <Search className="w-3.5 h-3.5" />
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setHighlightOn((v) => !v);
-            }}
-            title={highlightOn ? '关闭关键词高亮' : '开启关键词高亮'}
-            className={iconBtnCls(highlightOn)}
-          >
-            <Highlighter className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setAutocompleteOpen((v) => !v);
-            }}
-            title="智能命令补全条"
-            className={iconBtnCls(autocompleteOpen)}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleToggleRecording();
-            }}
-            title={recording ? '停止录制会话' : '录制会话日志'}
-            className={`h-[22px] w-[22px] rounded-[5px] flex items-center justify-center transition-colors ${
-              recording
-                ? 'bg-apple-red/20 text-apple-red'
-                : resolvedTheme.isDark
-                  ? 'text-white/65 hover:text-white hover:bg-white/10'
-                  : 'text-black/65 hover:text-black hover:bg-black/5'
-            }`}
-          >
-            {recording ? (
-              <Square className="w-3 h-3 fill-current" />
-            ) : (
-              <Circle className="w-3 h-3 text-apple-red" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              void handleExportTranscript();
-            }}
-            title="导出终端日志 (.log)"
-            className={iconBtnCls(false)}
-          >
-            <FileDown className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            ref={snippetsButtonRef}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setActivePane(tabId, leaf.paneId);
-              setSnippetsOpen((prev) => {
-                const next = !prev;
-                if (next) {
-                  requestAnimationFrame(() => snippetFilterInputRef.current?.focus());
-                }
-                return next;
-              });
-            }}
-            title="命令片段"
-            className={iconBtnCls(snippetsOpen)}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleOpenSearch();
-            }}
-            title={`查找 (${findShortcutLabel})`}
-            className={iconBtnCls(search.open)}
-          >
-            <Search className="w-3.5 h-3.5" />
-          </button>
-
-          {leaf.kind === 'ssh' && leaf.hostId && (
+          {isWideHeader && leaf.kind === 'ssh' && leaf.hostId && (
             <button
               type="button"
               onClick={(e) => {
@@ -1540,29 +1610,59 @@ export function TerminalPane({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              void splitPane(tabId, leaf.paneId, 'vertical');
-            }}
-            title={`向右分栏 (${splitRightShortcutLabel})`}
-            className={iconBtnCls(false)}
-          >
-            <Columns2 className="w-3.5 h-3.5" />
-          </button>
+          {showInlineSplit && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void splitPane(tabId, leaf.paneId, 'vertical');
+                }}
+                title={`向右分栏 (${splitRightShortcutLabel})`}
+                className={iconBtnCls(false)}
+              >
+                <Columns2 className="w-3.5 h-3.5" />
+              </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              void splitPane(tabId, leaf.paneId, 'horizontal');
-            }}
-            title={`向下分栏 (${splitDownShortcutLabel})`}
-            className={iconBtnCls(false)}
-          >
-            <Rows2 className="w-3.5 h-3.5" />
-          </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void splitPane(tabId, leaf.paneId, 'horizontal');
+                }}
+                title={`向下分栏 (${splitDownShortcutLabel})`}
+                className={iconBtnCls(false)}
+              >
+                <Rows2 className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+
+          {!isWideHeader && (
+            <button
+              ref={moreBtnRef}
+              type="button"
+              data-testid="pane-overflow-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActivePane(tabId, leaf.paneId);
+                setSnippetsOpen(false);
+                setMoreMenuOpen((v) => !v);
+              }}
+              title="更多终端工具"
+              aria-expanded={moreMenuOpen}
+              className={`relative ${iconBtnCls(moreMenuOpen)}`}
+            >
+              <MoreHorizontal className="w-3.5 h-3.5" />
+              {hasHiddenActiveState && (
+                <span
+                  className={`absolute top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${
+                    recording ? 'bg-apple-red animate-pulse' : 'bg-apple-orange'
+                  }`}
+                />
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -1571,7 +1671,7 @@ export function TerminalPane({
               void closePane(tabId, leaf.paneId);
             }}
             title={`关闭窗格 (${closePaneShortcutLabel})`}
-            className={`h-[22px] w-[22px] rounded-[5px] flex items-center justify-center transition-colors ${
+            className={`h-[22px] w-[22px] rounded-[5px] flex items-center justify-center shrink-0 transition-colors ${
               resolvedTheme.isDark
                 ? 'text-white/65 hover:text-apple-red hover:bg-white/10'
                 : 'text-black/65 hover:text-apple-red hover:bg-black/5'
@@ -1581,6 +1681,177 @@ export function TerminalPane({
           </button>
         </div>
       </div>
+
+      {/* Responsive Overflow Popover for Narrow Split Panes */}
+      {moreMenuOpen && !isWideHeader && (
+        <div
+          ref={moreMenuRef}
+          data-testid="pane-overflow-menu"
+          onMouseDown={(e) => e.stopPropagation()}
+          className="absolute top-[34px] right-2 z-30 w-[212px] tg-menu-glass rounded-[9px] p-1 space-y-0.5 tg-sheet-in"
+        >
+          {!showInlineSearch && (
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                handleOpenSearch();
+              }}
+              className="tg-menu-item"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-apple-accent" />
+                <span>查找终端内容</span>
+              </span>
+            </button>
+          )}
+
+          {!showInlineSplit && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  void splitPane(tabId, leaf.paneId, 'vertical');
+                }}
+                className="tg-menu-item"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Columns2 className="w-3.5 h-3.5 text-apple-accent" />
+                  <span>向右分栏</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  void splitPane(tabId, leaf.paneId, 'horizontal');
+                }}
+                className="tg-menu-item"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Rows2 className="w-3.5 h-3.5 text-apple-accent" />
+                  <span>向下分栏</span>
+                </span>
+              </button>
+            </>
+          )}
+
+          {leaf.kind === 'ssh' && leaf.hostId && (
+            <button
+              type="button"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                if (leaf.hostId) openSFTPTab(leaf.hostId);
+              }}
+              className="tg-menu-item"
+            >
+              <span className="inline-flex items-center gap-2">
+                <FolderSync className="w-3.5 h-3.5 text-apple-teal" />
+                <span>打开 SFTP 文件浏览</span>
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setMoreMenuOpen(false);
+              setActivePane(tabId, leaf.paneId);
+              setSnippetsOpen(true);
+              requestAnimationFrame(() => snippetFilterInputRef.current?.focus());
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Code2 className="w-3.5 h-3.5 text-apple-accent" />
+              <span>命令片段</span>
+            </span>
+          </button>
+
+          <div className="my-1 border-t border-[var(--border)]" />
+
+          <button
+            type="button"
+            onClick={() => {
+              setHighlightOn((v) => !v);
+              setMoreMenuOpen(false);
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Highlighter className="w-3.5 h-3.5 text-apple-accent" />
+              <span>关键词高亮</span>
+            </span>
+            {highlightOn && <Check className="w-3.5 h-3.5 text-apple-accent" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAutocompleteOpen((v) => !v);
+              setMoreMenuOpen(false);
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-apple-purple" />
+              <span>智能补全条</span>
+            </span>
+            {autocompleteOpen && <Check className="w-3.5 h-3.5 text-apple-accent" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              handleToggleRecording();
+              setMoreMenuOpen(false);
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              {recording ? (
+                <Square className="w-3.5 h-3.5 text-apple-red fill-current" />
+              ) : (
+                <Circle className="w-3.5 h-3.5 text-apple-red" />
+              )}
+              <span>{recording ? '停止录制会话' : '录制会话日志'}</span>
+            </span>
+            {recording && <span className="w-2 h-2 rounded-full bg-apple-red animate-pulse" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMoreMenuOpen(false);
+              void handleExportTranscript();
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              <FileDown className="w-3.5 h-3.5 text-apple-secondary" />
+              <span>导出终端日志 (.log)</span>
+            </span>
+          </button>
+
+          {paneCount > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                toggleBroadcast(tabId);
+                setMoreMenuOpen(false);
+              }}
+              className="tg-menu-item"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Radio className="w-3.5 h-3.5 text-apple-orange" />
+                <span>窗格广播输入</span>
+              </span>
+              {broadcastEnabled && <Check className="w-3.5 h-3.5 text-apple-orange" />}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Snippets Quick-Pick Popover */}
       {snippetsOpen && (

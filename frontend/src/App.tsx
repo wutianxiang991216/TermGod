@@ -137,8 +137,8 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (locked) return;
 
-      const targetEl = e.target as HTMLElement | null;
-      const inTerminal = Boolean(targetEl?.closest('.xterm'));
+      const targetEl = e.target;
+      const inTerminal = targetEl instanceof Element && Boolean(targetEl.closest('.xterm'));
 
       // Command Palette: Cmd+K (macOS) | Ctrl+Shift+P / Ctrl+Shift+K (anywhere) or Ctrl+K (outside terminal)
       if (

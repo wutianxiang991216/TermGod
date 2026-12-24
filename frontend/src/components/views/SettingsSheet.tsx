@@ -405,7 +405,7 @@ export function SettingsSheet() {
           </div>
 
           <div className="px-2.5 py-2 text-[11px] text-apple-tertiary">
-            TermGod v{appVersionInfo?.version || '0.1.0'}
+            TermGod v{appVersionInfo?.version || '0.1.1'}
           </div>
         </aside>
 
@@ -584,7 +584,7 @@ export function SettingsSheet() {
                       <div className="text-[12.5px] font-medium text-apple-text flex items-center gap-2">
                         <span>软件更新</span>
                         <span className="apple-badge apple-badge-neutral font-mono">
-                          v{appVersionInfo?.version || '0.1.0'}
+                          v{appVersionInfo?.version || '0.1.1'}
                         </span>
                         {updateInfo?.hasUpdate && (
                           <span className="apple-badge apple-badge-blue font-mono">
@@ -943,8 +943,7 @@ export function SettingsSheet() {
                     api-edge-01
                   </div>
                   <div>
-                    <span style={{ color: activeThemeDef.theme.cyan }}>TermGod</span> · WebGL
-                    高速渲染 PTY ·{' '}
+                    <span style={{ color: activeThemeDef.theme.cyan }}>TermGod</span> · 高清原生渲染 PTY ·{' '}
                     <span style={{ color: activeThemeDef.theme.yellow }}>延迟 11ms</span>
                   </div>
                   <div className="flex items-center gap-1">

@@ -591,10 +591,10 @@ export function TitleBar() {
           action: () => setSettingsOpen(true),
         },
         {
-          label: '关于 TermGod v0.1.0',
+          label: '关于 TermGod v0.1.1',
           action: () =>
             addToast({
-              title: 'TermGod v0.1.0',
+              title: 'TermGod v0.1.1',
               message: '轻量级跨平台 SSH / SFTP 与多格式文件预览终端工作台',
               variant: 'info',
             }),

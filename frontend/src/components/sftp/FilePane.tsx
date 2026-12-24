@@ -530,7 +530,7 @@ export function FilePane({
           </div>
         )}
 
-        <div className={`relative shrink-0 ${compact ? 'w-[104px]' : 'w-[130px] sm:w-[148px]'}`}>
+        <div className={`relative shrink-0 ${compact ? 'w-[96px]' : 'w-[130px] sm:w-[148px]'}`}>
           <Search className="w-3 h-3 text-apple-tertiary absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"

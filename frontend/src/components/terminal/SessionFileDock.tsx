@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   Compass,
   Eye,
   FolderOpen,
   HardDrive,
   Loader2,
+  MoreHorizontal,
   PanelBottom,
   PanelRight,
   RefreshCw,
@@ -68,6 +70,13 @@ export function SessionFileDock({
   const [previewSplitSize, setPreviewSplitSize] = useState<number>(420);
   const dockSplitRef = useRef<HTMLDivElement>(null);
 
+  // Responsive header width observer & overflow menu for narrow right-dock widths
+  const dockRootRef = useRef<HTMLDivElement>(null);
+  const [dockWidth, setDockWidth] = useState<number>(() => (dockPosition === 'bottom' ? 800 : 420));
+  const [dockMenuOpen, setDockMenuOpen] = useState<boolean>(false);
+  const dockMenuRef = useRef<HTMLDivElement>(null);
+  const dockMenuBtnRef = useRef<HTMLButtonElement>(null);
+
   // Active transfer badge
   const [activeTransfers, setActiveTransfers] = useState<number>(0);
 
@@ -75,6 +84,41 @@ export function SessionFileDock({
   currentPathRef.current = currentPath;
   const sftpIdRef = useRef(sftpId);
   sftpIdRef.current = sftpId;
+
+  useEffect(() => {
+    const el = dockRootRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.round(entry.contentRect.width);
+        if (w > 0) setDockWidth(w);
+      }
+    });
+    ro.observe(el);
+    const initialW = Math.round(el.getBoundingClientRect().width);
+    if (initialW > 0) setDockWidth(initialW);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!dockMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (dockMenuRef.current?.contains(target) || dockMenuBtnRef.current?.contains(target)) {
+        return;
+      }
+      setDockMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDockMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [dockMenuOpen]);
 
   const loadDirectory = useCallback(
     async (targetPath: string, overrideSftpId?: string) => {
@@ -406,36 +450,50 @@ export function SessionFileDock({
   );
 
   const isConnected = isRemote ? Boolean(sftpId) && !connecting : true;
+  const isWideDock = dockWidth >= 680;
+  const isCompactDock = dockWidth >= 340 && dockWidth < 680;
+  const isUltraNarrowDock = dockWidth < 340;
+  const statusText = connecting ? '连接中' : isConnected ? '已连接' : '未连接';
+  const hostTitle = isRemote ? activeHost?.label || '远程 SFTP' : '本机文件系统';
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full bg-apple-surface">
-      {/* Compact 30px Integrated File Dock Header */}
-      <div className="h-[30px] px-2.5 border-b border-[var(--border)] bg-apple-panel/85 flex items-center justify-between gap-2 shrink-0 select-none">
-        <div className="flex items-center gap-2 min-w-0">
+    <div
+      ref={dockRootRef}
+      className="flex-1 flex flex-col min-w-0 min-h-0 h-full bg-apple-surface relative"
+    >
+      {/* Container-Responsive Integrated File Dock Header */}
+      <div className="h-[32px] px-2.5 border-b border-[var(--border)] bg-apple-panel/85 flex items-center justify-between gap-2 shrink-0 select-none relative z-20">
+        <div className="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
           <FolderOpen className="w-3.5 h-3.5 text-apple-accent shrink-0" />
           <span className="text-[12px] font-semibold text-apple-text shrink-0">文件管理</span>
 
-          <span
-            className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-[4px] text-[10.5px] font-medium truncate max-w-[180px] ${
-              isRemote
-                ? 'bg-apple-teal/15 text-apple-teal'
-                : 'bg-apple-accentSoft text-apple-accent'
-            }`}
-          >
-            {isRemote ? (
-              <Server className="w-2.5 h-2.5 shrink-0" />
-            ) : (
-              <HardDrive className="w-2.5 h-2.5 shrink-0" />
-            )}
-            <span className="truncate">
-              {isRemote ? activeHost?.label || '远程 SFTP' : '本机文件系统'}
+          {(isWideDock || dockWidth >= 500) && (
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-[4px] text-[10.5px] font-medium truncate ${
+                isWideDock ? 'max-w-[160px]' : 'max-w-[110px]'
+              } ${
+                isRemote
+                  ? 'bg-apple-teal/15 text-apple-teal'
+                  : 'bg-apple-accentSoft text-apple-accent'
+              }`}
+              title={hostTitle}
+            >
+              {isRemote ? (
+                <Server className="w-2.5 h-2.5 shrink-0" />
+              ) : (
+                <HardDrive className="w-2.5 h-2.5 shrink-0" />
+              )}
+              <span className="truncate">{hostTitle}</span>
             </span>
-          </span>
+          )}
 
           {isRemote && (
-            <span className="inline-flex items-center gap-1 text-[10.5px] text-apple-secondary shrink-0">
+            <span
+              className="inline-flex items-center gap-1 text-[10.5px] text-apple-secondary shrink-0"
+              title={`${hostTitle} · ${statusText}`}
+            >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
+                className={`w-2 h-2 rounded-full shrink-0 ${
                   connecting
                     ? 'bg-apple-orange animate-pulse'
                     : isConnected
@@ -443,15 +501,13 @@ export function SessionFileDock({
                       : 'bg-apple-red'
                 }`}
               />
-              <span className="hidden sm:inline">
-                {connecting ? '连接中' : isConnected ? '已连接' : '未连接'}
-              </span>
+              {isWideDock && <span>{statusText}</span>}
               {!connecting && !isConnected && (
                 <button
                   type="button"
                   onClick={() => setConnectTick((t) => t + 1)}
                   title="重连 SFTP"
-                  className="text-apple-accent hover:underline ml-0.5 inline-flex items-center gap-0.5"
+                  className="text-apple-accent hover:underline ml-0.5 inline-flex items-center gap-0.5 shrink-0"
                 >
                   <RefreshCw className="w-2.5 h-2.5" />
                   <span>重连</span>
@@ -461,55 +517,125 @@ export function SessionFileDock({
           )}
 
           {activeTransfers > 0 && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10.5px] bg-apple-accentSoft text-apple-accent shrink-0">
+            <span
+              title={`正在传输 ${activeTransfers} 个文件`}
+              className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10.5px] bg-apple-accentSoft text-apple-accent shrink-0"
+            >
               <Loader2 className="w-2.5 h-2.5 animate-spin" />
-              <span>传输中 ({activeTransfers})</span>
+              <span>{isWideDock ? `传输中 (${activeTransfers})` : `(${activeTransfers})`}</span>
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {isRemote && (
-            <button
-              type="button"
-              disabled={!isConnected}
-              onClick={() => void handleUploadLocalFiles()}
-              title="选择本地文件上传到当前远程目录"
-              className="tg-btn !h-[22px] !px-2 text-[11px]"
-            >
-              <Upload className="w-3 h-3 text-apple-accent" />
-              <span className="hidden sm:inline">上传</span>
-            </button>
+          {isWideDock && (
+            <>
+              {isRemote && (
+                <button
+                  type="button"
+                  disabled={!isConnected}
+                  onClick={() => void handleUploadLocalFiles()}
+                  title="选择本地文件上传到当前远程目录"
+                  className="tg-btn !h-[22px] !px-2 text-[11px]"
+                >
+                  <Upload className="w-3 h-3 text-apple-accent" />
+                  <span>上传</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFollowCwd((v) => !v)}
+                title="跟随终端当前工作目录 (CWD)"
+                aria-pressed={followCwd}
+                className={`tg-btn !h-[22px] !px-2 text-[11px] ${
+                  followCwd
+                    ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
+                    : ''
+                }`}
+              >
+                <Compass className="w-3 h-3" />
+                <span>跟随目录</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPreviewOpen((v) => !v)}
+                title="切换内嵌文件预览分栏"
+                aria-pressed={previewOpen}
+                className={`tg-btn !h-[22px] !px-2 text-[11px] ${
+                  previewOpen
+                    ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
+                    : ''
+                }`}
+              >
+                <Eye className="w-3 h-3" />
+                <span>预览分栏</span>
+              </button>
+            </>
           )}
 
-          <button
-            type="button"
-            onClick={() => setFollowCwd((v) => !v)}
-            title="跟随终端当前工作目录 (CWD)"
-            aria-pressed={followCwd}
-            className={`tg-btn !h-[22px] !px-2 text-[11px] ${
-              followCwd
-                ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
-                : ''
-            }`}
-          >
-            <Compass className="w-3 h-3" />
-            <span className="hidden md:inline">跟随目录</span>
-          </button>
+          {isCompactDock && (
+            <>
+              {isRemote && (
+                <button
+                  type="button"
+                  disabled={!isConnected}
+                  onClick={() => void handleUploadLocalFiles()}
+                  title="上传本地文件到当前远程目录"
+                  className="tg-btn !h-[24px] !w-[24px] !p-0"
+                >
+                  <Upload className="w-3.5 h-3.5 text-apple-accent" />
+                </button>
+              )}
 
-          <button
-            type="button"
-            onClick={() => setPreviewOpen((v) => !v)}
-            title="切换内嵌文件预览分栏"
-            className={`tg-btn !h-[22px] !px-2 text-[11px] ${
-              previewOpen
-                ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
-                : ''
-            }`}
-          >
-            <Eye className="w-3 h-3" />
-            <span className="hidden sm:inline">预览分栏</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => setFollowCwd((v) => !v)}
+                title={followCwd ? '跟随终端当前工作目录：已开启' : '跟随终端当前工作目录：已关闭'}
+                aria-pressed={followCwd}
+                className={`tg-btn !h-[24px] !w-[24px] !p-0 ${
+                  followCwd
+                    ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
+                    : ''
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPreviewOpen((v) => !v)}
+                title={previewOpen ? '收起内嵌文件预览分栏' : '打开内嵌文件预览分栏'}
+                aria-pressed={previewOpen}
+                className={`tg-btn !h-[24px] !w-[24px] !p-0 ${
+                  previewOpen
+                    ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
+                    : ''
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+
+          {isUltraNarrowDock && (
+            <button
+              ref={dockMenuBtnRef}
+              type="button"
+              data-testid="dock-overflow-btn"
+              onClick={() => setDockMenuOpen((v) => !v)}
+              title="更多文件面板操作"
+              aria-expanded={dockMenuOpen}
+              className={`tg-btn !h-[24px] !w-[24px] !p-0 ${
+                dockMenuOpen
+                  ? '!bg-apple-accentSoft !border-[var(--accent)] !text-apple-accent'
+                  : ''
+              }`}
+            >
+              <MoreHorizontal className="w-3.5 h-3.5" />
+            </button>
+          )}
 
           <div className="tg-segmented !p-[1px]" role="group" aria-label="文件面板停靠位置">
             <button
@@ -545,6 +671,60 @@ export function SessionFileDock({
           </button>
         </div>
       </div>
+
+      {/* Ultra-Narrow Dock Overflow Popover (<340px) */}
+      {dockMenuOpen && isUltraNarrowDock && (
+        <div
+          ref={dockMenuRef}
+          data-testid="dock-overflow-menu"
+          className="absolute top-[36px] right-2 z-30 w-[204px] tg-menu-glass rounded-[9px] p-1 space-y-0.5 tg-sheet-in"
+        >
+          {isRemote && (
+            <button
+              type="button"
+              disabled={!isConnected}
+              onClick={() => {
+                setDockMenuOpen(false);
+                void handleUploadLocalFiles();
+              }}
+              className="tg-menu-item"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Upload className="w-3.5 h-3.5 text-apple-accent" />
+                <span>上传本地文件</span>
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setFollowCwd((v) => !v);
+              setDockMenuOpen(false);
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Compass className="w-3.5 h-3.5 text-apple-accent" />
+              <span>跟随终端目录</span>
+            </span>
+            {followCwd && <Check className="w-3.5 h-3.5 text-apple-accent" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewOpen((v) => !v);
+              setDockMenuOpen(false);
+            }}
+            className="tg-menu-item"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Eye className="w-3.5 h-3.5 text-apple-accent" />
+              <span>内嵌文件预览分栏</span>
+            </span>
+            {previewOpen && <Check className="w-3.5 h-3.5 text-apple-accent" />}
+          </button>
+        </div>
+      )}
 
       {/* File List + Optional Inline File Preview Split */}
       <div

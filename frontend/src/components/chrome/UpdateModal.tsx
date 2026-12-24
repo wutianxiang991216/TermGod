@@ -215,7 +215,7 @@ export function UpdateModal() {
 
   if (!open) return null;
 
-  const currentVer = updateInfo?.currentVersion || appVersionInfo?.version || '0.1.0';
+  const currentVer = updateInfo?.currentVersion || appVersionInfo?.version || '0.1.1';
   const targetVer = updateStatus.version || updateInfo?.latestVersion || '';
   const hasUpdate = Boolean(!updateChecking && !updateError && updateInfo?.hasUpdate);
   const isUpToDate = Boolean(!updateChecking && !updateError && updateInfo && !updateInfo.hasUpdate);

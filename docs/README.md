@@ -4,7 +4,7 @@
   <img src="../build/appicon.png" width="72" height="72" alt="TermGod" />
 </p>
 
-# TermGod v0.1.3 中文用户手册
+# TermGod v0.1.4 中文用户手册
 
 欢迎使用 **TermGod**！TermGod 是一款基于 **Wails v2 + 纯 Go (`CGO_ENABLED=0`) + React + TypeScript + xterm.js 原生渲染** 构建的轻量化跨平台桌面终端与 SFTP 工作台（安装包精简、单文件二进制约 **16 MB**），在 Apple-HIG 简洁精致美学之上，融合了 **Xterminal** 一体化文件会话、**WindTerm** 语义高亮与命令历史、**Warp** AI 助手与参数化工作流、**MobaXterm** 网络诊断工具箱、**Xshell** 分屏广播与 **Electerm** 端到端加密云同步能力，且对**会话、分屏与隧道数量不做任何人工上限**。
 

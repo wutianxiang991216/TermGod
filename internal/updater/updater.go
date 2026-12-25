@@ -23,7 +23,7 @@ import (
 
 var (
 	// CurrentVersion is embedded at build time via -ldflags.
-	CurrentVersion = "0.1.3"
+	CurrentVersion = "0.1.4"
 	// DefaultRepoSlug identifies the upstream GitHub repository for releases.
 	DefaultRepoSlug = "wutianxiang991216/TermGod"
 )

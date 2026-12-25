@@ -97,8 +97,8 @@ xattr -cr /Applications/TermGod.app
 - **`.deb`（Ubuntu / Debian）与 `.rpm`（Fedora / RHEL / openSUSE）**：安装包已在元数据中声明依赖 `libgtk-3-0` + `libwebkit2gtk-4.1-0`（RPM 为 `gtk3` + `webkit2gtk4.1`），会自动注册系统菜单与图标（可执行路径 `/usr/bin/termgod`）。若底层系统版本偏新或最小化安装缺少 WebKitGTK 4.1，使用 `sudo apt --fix-broken install` 或 `sudo dnf install webkit2gtk4.1` 补齐即可。
 - **`.AppImage` 便携运行**：下载后请先赋予执行权限再启动：
   ```bash
-  chmod +x TermGod-0.1.3-linux-amd64.AppImage
-  ./TermGod-0.1.3-linux-amd64.AppImage
+  chmod +x TermGod-0.1.4-linux-amd64.AppImage
+  ./TermGod-0.1.4-linux-amd64.AppImage
   ```
   如果在较新的 Ubuntu `24.04` 等默认未预装 `libfuse2` 的系统上启动 AppImage 报错，可安装 `libfuse2`（`libfuse2t64`），或者改用 `--appimage-extract-and-run` 参数免 FUSE 运行，亦或直接下载 `.deb` / `.tar.gz` 包。
 

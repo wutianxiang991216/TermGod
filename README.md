@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/wutianxiang991216/TermGod/releases"><img src="https://img.shields.io/badge/Release-v0.1.3-007AFF?style=flat-square&logo=github" alt="Release v0.1.3" /></a>
+  <a href="https://github.com/wutianxiang991216/TermGod/releases"><img src="https://img.shields.io/badge/Release-v0.1.4-007AFF?style=flat-square&logo=github" alt="Release v0.1.4" /></a>
   <a href="https://github.com/wutianxiang991216/TermGod/actions"><img src="https://img.shields.io/badge/GitHub%20Actions-Release-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions Release" /></a>
   <a href="#download"><img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-4B5563?style=flat-square" alt="Platform: Windows | macOS | Linux" /></a>
   <a href="#features"><img src="https://img.shields.io/badge/Core-Go%20%2B%20Wails%20v2%20(~16%20MB)-10B981?style=flat-square&logo=go&logoColor=white" alt="Core: Go + Wails v2 (~16 MB)" /></a>
@@ -92,20 +92,20 @@
 
 ## 📥 快速下载与安装（30 秒上手）
 
-前往 GitHub Releases 获取最新正式版本 **v0.1.3**：
+前往 GitHub Releases 获取最新正式版本 **v0.1.4**：
 
-> 👉 **[立即下载 TermGod v0.1.3（GitHub Releases Latest）](https://github.com/wutianxiang991216/TermGod/releases/latest)**
+> 👉 **[立即下载 TermGod v0.1.4（GitHub Releases Latest）](https://github.com/wutianxiang991216/TermGod/releases/latest)**
 
-| 平台 | 架构 / 适用系统 | 安装包文件名（v0.1.3） | 软件内自动更新 | 说明 |
+| 平台 | 架构 / 适用系统 | 安装包文件名（v0.1.4） | 软件内自动更新 | 说明 |
 | :--- | :--- | :--- | :---: | :--- |
-| **Windows** | `amd64`（安装版，推荐） | `TermGod-0.1.3-windows-amd64-setup.exe` | ✅ 一键下载校验并静默升级重启 | 标准中文 NSIS 安装向导，记忆原安装路径、支持开始菜单/桌面快捷方式与自动退出原地升级 |
-| **Windows** | `amd64`（便携版） | `TermGod-0.1.3-windows-amd64-portable.zip` | ✅ 一键自动解压替换并重启 | 单文件可执行程序（约 16 MB，`CGO_ENABLED=0`），解压即用免安装（`v0.1.2+` 支持软件内自动替换） |
-| **macOS** | `Universal` (`arm64` + `x64`) | `TermGod-0.1.3-macos-universal.dmg` | 下载校验后自动打开 | 通用原生镜像，兼容 Apple Silicon (M 系列) 与 Intel Mac |
-| **macOS** | `Universal`（压缩包） | `TermGod-0.1.3-macos-universal.zip` | 下载校验后自动打开 | 解压即得 `TermGod.app`，方便脚本或备份还原 |
-| **Linux** | `amd64` 通用便携 | `TermGod-0.1.3-linux-amd64.AppImage` | 下载校验并赋权 | 单文件便携镜像，`chmod +x` 后即可直接运行 |
-| **Linux** | Ubuntu / Debian / 统信 / 麒麟 | `TermGod-0.1.3-linux-amd64.deb` | 下载校验后定位目录 | 执行 `sudo apt install ./TermGod-0.1.3-linux-amd64.deb` 自动注册桌面图标 |
-| **Linux** | Fedora / RHEL / openEuler | `TermGod-0.1.3-linux-amd64.rpm` | 下载校验后定位目录 | 执行 `sudo dnf install ./TermGod-0.1.3-linux-amd64.rpm` 安装 |
-| **Linux** | `amd64` 便携归档 | `TermGod-0.1.3-linux-amd64.tar.gz` | 下载校验后定位目录 | 包含二进制文件、`termgod.desktop` 与图标资源 |
+| **Windows** | `amd64`（安装版，推荐） | `TermGod-0.1.4-windows-amd64-setup.exe` | ✅ 一键下载校验并静默升级重启 | 标准中文 NSIS 安装向导，记忆原安装路径、支持开始菜单/桌面快捷方式与自动退出原地升级 |
+| **Windows** | `amd64`（便携版） | `TermGod-0.1.4-windows-amd64-portable.zip` | ✅ 一键自动解压替换并重启 | 单文件可执行程序（约 16 MB，`CGO_ENABLED=0`），解压即用免安装（`v0.1.2+` 支持软件内自动替换） |
+| **macOS** | `Universal` (`arm64` + `x64`) | `TermGod-0.1.4-macos-universal.dmg` | 下载校验后自动打开 | 通用原生镜像，兼容 Apple Silicon (M 系列) 与 Intel Mac |
+| **macOS** | `Universal`（压缩包） | `TermGod-0.1.4-macos-universal.zip` | 下载校验后自动打开 | 解压即得 `TermGod.app`，方便脚本或备份还原 |
+| **Linux** | `amd64` 通用便携 | `TermGod-0.1.4-linux-amd64.AppImage` | 下载校验并赋权 | 单文件便携镜像，`chmod +x` 后即可直接运行 |
+| **Linux** | Ubuntu / Debian / 统信 / 麒麟 | `TermGod-0.1.4-linux-amd64.deb` | 下载校验后定位目录 | 执行 `sudo apt install ./TermGod-0.1.4-linux-amd64.deb` 自动注册桌面图标 |
+| **Linux** | Fedora / RHEL / openEuler | `TermGod-0.1.4-linux-amd64.rpm` | 下载校验后定位目录 | 执行 `sudo dnf install ./TermGod-0.1.4-linux-amd64.rpm` 安装 |
+| **Linux** | `amd64` 便携归档 | `TermGod-0.1.4-linux-amd64.tar.gz` | 下载校验后定位目录 | 包含二进制文件、`termgod.desktop` 与图标资源 |
 
 <details>
 <summary>首次运行安全提示（Windows / macOS / Linux）</summary>
@@ -117,7 +117,7 @@
   ```
 - **Linux**：
   - Debian / Ubuntu 24.04+ 等基于 WebKitGTK 4.1 的系统推荐优先使用 `.deb` 或 `.rpm` 安装，可自动配置 `libwebkit2gtk-4.1-0` 依赖与系统菜单图标。
-  - 使用 `AppImage` 时需先赋予执行权限：`chmod +x TermGod-0.1.3-linux-amd64.AppImage` 后直接运行。
+  - 使用 `AppImage` 时需先赋予执行权限：`chmod +x TermGod-0.1.4-linux-amd64.AppImage` 后直接运行。
 
 </details>
 
@@ -190,20 +190,20 @@ CGO_ENABLED=0 go test -count=1 ./...
 
 ```bash
 # Windows：生成单文件 TermGod.exe 与 NSIS 安装包 (TermGod-amd64-installer.exe)
-CGO_ENABLED=0 wails build -clean -platform windows/amd64 -nsis -ldflags "-X termgod/internal/updater.CurrentVersion=0.1.3"
+CGO_ENABLED=0 wails build -clean -platform windows/amd64 -nsis -ldflags "-X termgod/internal/updater.CurrentVersion=0.1.4"
 
 # macOS（需在 macOS 环境执行）：生成 Universal (arm64 + x64) 应用包
-wails build -clean -platform darwin/universal -ldflags "-X termgod/internal/updater.CurrentVersion=0.1.3"
+wails build -clean -platform darwin/universal -ldflags "-X termgod/internal/updater.CurrentVersion=0.1.4"
 
 # Linux（需安装 libgtk-3-dev 与 libwebkit2gtk-4.1-dev）：生成可执行文件
-wails build -clean -platform linux/amd64 -tags webkit2_41 -ldflags "-X termgod/internal/updater.CurrentVersion=0.1.3"
+wails build -clean -platform linux/amd64 -tags webkit2_41 -ldflags "-X termgod/internal/updater.CurrentVersion=0.1.4"
 ```
 
 ### GitHub Actions 自动化发布
 
 仓库通过 [`.github/workflows/release.yml`](.github/workflows/release.yml) 与 [`scripts/extract-release-notes.mjs`](scripts/extract-release-notes.mjs) 实现 Windows / macOS / Linux 三端矩阵并行构建与自动发布：
 
-1. **推送 `v*` 标签自动发布**：例如执行 `git tag -a v0.1.3 -m "Release TermGod v0.1.3"` 并推送后，CI 会注入 `-ldflags "-X termgod/internal/updater.CurrentVersion=..."` 编译三端产物、生成 `.exe` / `.zip` / `.dmg` / `.deb` / `.rpm` / `.AppImage` / `.tar.gz` 及 `SHA256SUMS.txt`，并从 [`CHANGELOG.md`](CHANGELOG.md) 自动抽取当期更新日志发布 GitHub Release。
+1. **推送 `v*` 标签自动发布**：例如执行 `git tag -a v0.1.4 -m "Release TermGod v0.1.4"` 并推送后，CI 会注入 `-ldflags "-X termgod/internal/updater.CurrentVersion=..."` 编译三端产物、生成 `.exe` / `.zip` / `.dmg` / `.deb` / `.rpm` / `.AppImage` / `.tar.gz` 及 `SHA256SUMS.txt`，并从 [`CHANGELOG.md`](CHANGELOG.md) 自动抽取当期更新日志发布 GitHub Release。
 2. **手动验证构建**：可在仓库 **Actions → Release → Run workflow** 手动触发三端构建检查。
 
 </details>

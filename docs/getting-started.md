@@ -10,16 +10,16 @@
 
 前往 [GitHub Releases 最新版本](https://github.com/wutianxiang991216/TermGod/releases/latest)，根据操作系统与使用习惯选择对应的发行包：
 
-| 平台 | 架构 / 适用系统 | 安装包文件名（`v0.1.3`） | 特点与适用说明 |
+| 平台 | 架构 / 适用系统 | 安装包文件名（`v0.1.4`） | 特点与适用说明 |
 | :--- | :--- | :--- | :--- |
-| **Windows** | x64（安装版，推荐） | `TermGod-0.1.3-windows-amd64-setup.exe` | 标准中文 NSIS 安装向导，记忆原安装路径并支持应用内一键静默升级重启 |
-| **Windows** | x64（便携版） | `TermGod-0.1.3-windows-amd64-portable.zip` | 解压即用免安装单文件版，`v0.1.2+` 起支持应用内自动解压替换与重启 |
-| **macOS** | Apple Silicon + Intel (Universal) | `TermGod-0.1.3-macos-universal.dmg` | 原生通用安装包，拖入 `Applications` 即可在 M 系列与 Intel Mac 上流畅运行 |
-| **macOS** | Universal 压缩包 | `TermGod-0.1.3-macos-universal.zip` | 解压后直接获得 `TermGod.app`，适合脚本自动化部署或命令行更新 |
-| **Linux** | x86_64 通用便携镜像 | `TermGod-0.1.3-linux-amd64.AppImage` | 单文件免安装，赋予可执行权限后直接运行 |
-| **Linux** | Debian / Ubuntu / 统信 / 麒麟 | `TermGod-0.1.3-linux-amd64.deb` | 使用 `apt` 安装，自动注册系统应用图标与桌面菜单条目 |
-| **Linux** | Fedora / RHEL / openEuler / Rocky | `TermGod-0.1.3-linux-amd64.rpm` | 使用 `dnf` / `rpm` 安装，自动集成桌面启动项 |
-| **Linux** | 通用归档包 | `TermGod-0.1.3-linux-amd64.tar.gz` | 包含可执行文件、`termgod.desktop` 与图标资源，适合自定义目录部署 |
+| **Windows** | x64（安装版，推荐） | `TermGod-0.1.4-windows-amd64-setup.exe` | 标准中文 NSIS 安装向导，记忆原安装路径并支持应用内一键静默升级重启 |
+| **Windows** | x64（便携版） | `TermGod-0.1.4-windows-amd64-portable.zip` | 解压即用免安装单文件版，`v0.1.2+` 起支持应用内自动解压替换与重启 |
+| **macOS** | Apple Silicon + Intel (Universal) | `TermGod-0.1.4-macos-universal.dmg` | 原生通用安装包，拖入 `Applications` 即可在 M 系列与 Intel Mac 上流畅运行 |
+| **macOS** | Universal 压缩包 | `TermGod-0.1.4-macos-universal.zip` | 解压后直接获得 `TermGod.app`，适合脚本自动化部署或命令行更新 |
+| **Linux** | x86_64 通用便携镜像 | `TermGod-0.1.4-linux-amd64.AppImage` | 单文件免安装，赋予可执行权限后直接运行 |
+| **Linux** | Debian / Ubuntu / 统信 / 麒麟 | `TermGod-0.1.4-linux-amd64.deb` | 使用 `apt` 安装，自动注册系统应用图标与桌面菜单条目 |
+| **Linux** | Fedora / RHEL / openEuler / Rocky | `TermGod-0.1.4-linux-amd64.rpm` | 使用 `dnf` / `rpm` 安装，自动集成桌面启动项 |
+| **Linux** | 通用归档包 | `TermGod-0.1.4-linux-amd64.tar.gz` | 包含可执行文件、`termgod.desktop` 与图标资源，适合自定义目录部署 |
 
 > [!NOTE]
 > **零外部运行时依赖**：TermGod 基于纯 Go（`CGO_ENABLED=0`）与系统原生 WebView 构建，无需安装额外数据库、Java、Python 或 Electron 运行时，主程序单文件仅约 **16 MB**。
@@ -50,20 +50,20 @@ xattr -cr /Applications/TermGod.app
 - **`.deb` 安装（Ubuntu 24.04 等基于 WebKitGTK 4.1 的发行版）**：
 
   ```bash
-  sudo apt install ./TermGod-0.1.3-linux-amd64.deb
+  sudo apt install ./TermGod-0.1.4-linux-amd64.deb
   ```
 
 - **`.rpm` 安装**：
 
   ```bash
-  sudo dnf install ./TermGod-0.1.3-linux-amd64.rpm
+  sudo dnf install ./TermGod-0.1.4-linux-amd64.rpm
   ```
 
 - **`.AppImage` 运行**：
 
   ```bash
-  chmod +x TermGod-0.1.3-linux-amd64.AppImage
-  ./TermGod-0.1.3-linux-amd64.AppImage
+  chmod +x TermGod-0.1.4-linux-amd64.AppImage
+  ./TermGod-0.1.4-linux-amd64.AppImage
   ```
 
 ---
